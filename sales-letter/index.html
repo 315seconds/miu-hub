@@ -123,7 +123,7 @@ function cardHtml(it) {
         <div class="cat">${esc(it.category || '카테고리 미입력')}</div>
         <div class="name">${esc(it.product_name || '상품명 없음')}</div>
         <div class="bc">${esc(it.barcode)}</div>
-        <div class="store">${esc(it.store)} · ${mdw(it.sold_date)} 판매</div>
+        <div class="store">${esc(it.store)} · ${mdw(it.sold_date)} 판매${it.price != null ? ` · ${it.price.toLocaleString('ko-KR')}원` : ''}</div>
         ${intake}
         ${arrival}
       </div>
