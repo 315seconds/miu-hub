@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>공동판매 엑셀 — 마켓인유</title>
+<meta name="theme-color" content="#faf9f5">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202611250612">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202611250612">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
+<style>
+[hidden] { display: none !important; }
+body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(--miu-ink); word-break: keep-all; }
+.file { background: var(--miu-surface-card); border-radius: var(--miu-r-lg); padding: 18px 16px; margin-top: 10px; }
+.file .month { font-size: 20px; font-weight: 700; }
+.file .name { margin-top: 2px; font-size: 14px; color: var(--miu-body); overflow-wrap: anywhere; }
+.file dl { margin: 14px 0 16px; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; }
+.file dt { color: var(--miu-muted); }
+.file dd { margin: 0; font-variant-numeric: tabular-nums; }
+.file .miu-btn { width: 100%; }
+.hint { margin-top: 14px; font-size: 13px; color: var(--miu-muted); line-height: 1.7; }
+.hint li { margin-bottom: 4px; }
+.miu-alert { margin-top: 10px; }
+</style>
+<script src="/miu-hub/shared/config.js?v=202611250612"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202611250612"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202611250612"></script>
+</head>
+<body>
+
+<header class="miu-header">
+  <a href="/miu-hub/" class="miu-header-back" aria-label="허브로">
+    <i class="ph-bold ph-caret-left"></i>
+  </a>
+  <div class="miu-header-title">
+    <div class="miu-header-eyebrow">JOINT SALES</div>
+    <h1 class="miu-header-h1">공동판매 엑셀</h1>
+  </div>
+</header>
+
+<div class="miu-page" id="root"><div class="miu-loading"><span class="miu-spinner"></span>불러오는 중…</div></div>
+
+<script>
+const BUCKET = 'joint-sheets';
+
+const root = document.getElementById('root');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const kst = (iso) => new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+const size = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+const nowMonth = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 7);
+
+function fail(msg) {
+  root.innerHTML = `<div class="miu-alert warn"><span>${esc(msg)}</span></div>
+    <button class="miu-btn miu-btn-secondary" id="retry" style="margin-top:10px">다시 시도</button>`;
+  document.getElementById('retry').addEventListener('click', load);
+}
+
+async function load() {
+  root.innerHTML = '<div class="miu-loading"><span class="miu-spinner"></span>불러오는 중…</div>';
+  const { data, error } = await window.sb.from('joint_sheet_exports').select('*').order('month', { ascending: false }).limit(1);
+  if (error) return fail(`불러오지 못했어요: ${error.message}`);
+  const f = data && data[0];
+  if (!f) {
+    root.innerHTML = `<div class="miu-state compact"><div class="miu-state-icon"><i class="ph-bold ph-file-xls"></i></div>
+      <div class="miu-state-title">아직 올라온 파일이 없어요</div>
+      <div class="miu-state-desc">자동 복사가 시작되면 여기에 나타나요. 계속 비어 있으면 황태훈에게 알려 주세요.</div></div>`;
+    return;
+  }
+
+  const [y, m] = f.month.split('-').map(Number);
+  const old = f.month !== nowMonth();
+  const alerts = old ? `<div class="miu-alert warn"><span>이번 달 파일이 아직 없어서 ${m}월 파일을 보여 드려요.</span></div>` : '';
+
+  root.innerHTML = `${alerts}
+    <div class="file">
+      <div class="month">${y}년 ${m}월 공동판매</div>
+      <div class="name">${esc(f.file_name)}</div>
+      <dl>
+        <dt>Dropbox 저장</dt><dd>${esc(kst(f.dropbox_modified))}</dd>
+        <dt>허브에 복사</dt><dd>${esc(kst(f.synced_at))}</dd>
+        <dt>크기</dt><dd>${size(f.size_bytes)}</dd>
+      </dl>
+      <button class="miu-btn miu-btn-primary" id="dl"><i class="ph-bold ph-download-simple"></i> 엑셀 받기</button>
+      <div class="miu-alert warn" id="err" hidden></div>
+    </div>
+    <ul class="hint">
+      <li>Dropbox 파일을 하루 세 번(새벽 2시 · 오후 1시 · 오후 6시) 복사한 <b>사본</b>이에요. 그 사이에 바뀐 내용은 다음 복사 때 들어와요.</li>
+      <li>받은 파일을 고쳐도 Dropbox 원본에는 반영되지 않아요. <b>보기 · 확인용</b>으로만 쓰세요.</li>
+    </ul>`;
+
+  const btn = document.getElementById('dl');
+  btn.addEventListener('click', async () => {
+    const err = document.getElementById('err');
+    err.hidden = true;
+    btn.disabled = true;
+    try {
+      const { data: s, error: e } = await window.sb.storage.from(BUCKET).createSignedUrl(f.storage_path, 300, { download: f.file_name });
+      if (e) throw e;
+      location.href = s.signedUrl;
+    } catch (e) {
+      err.innerHTML = `<span>받지 못했어요: ${esc(e.message || e)}</span>`;
+      err.hidden = false;
+    } finally {
+      setTimeout(() => { btn.disabled = false; }, 1500);
+    }
+  });
+}
+
+(async function init() {
+  for (let i = 0; i < 50 && window.MIU_PROFILE === undefined; i++) await new Promise((r) => setTimeout(r, 100));
+  if (!window.MIU_PROFILE) { root.innerHTML = '<div class="miu-alert warn"><span>불러오지 못했어요. 새로고침해 주세요.</span></div>'; return; }
+  load();
+})();
+</script>
+</body>
+</html>
