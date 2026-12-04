@@ -203,6 +203,7 @@ async function fetchItemData(bc) {
       ts:    sold.sold_date,
       store: sold.store,
       price: sold.price,
+      note:  invItem.note,
     });
     if (sold.refund_date) {
       timeline.push({
@@ -289,7 +290,7 @@ function renderSingle(data) {
         <div class="tl-item"><span class="tl-icon"><i class="ph-bold ph-shopping-bag"></i></span>
           <div class="tl-body">
             <div class="tl-main" style="color:var(--miu-success-text)">판매 완료 — ${escapeHtml(ev.store || '—')}</div>
-            <div class="tl-sub">₩${ev.price ? ev.price.toLocaleString() : '—'}</div>
+            <div class="tl-sub">₩${ev.price ? ev.price.toLocaleString() : '—'}${ev.note ? ' · 메모: ' + escapeHtml(ev.note) : ''}</div>
           </div><span class="tl-date">${(ev.ts || '').slice(0, 10)}</span>
         </div>`;
       if (ev.type === 'refund') {
@@ -523,7 +524,7 @@ async function toggleTimeline(card) {
           <div class="tl-item"><span class="tl-icon"><i class="ph-bold ph-shopping-bag"></i></span>
             <div class="tl-body">
               <div class="tl-main" style="color:var(--miu-success-text)">판매 완료 — ${escapeHtml(ev.store || '—')}</div>
-              <div class="tl-sub">₩${ev.price ? ev.price.toLocaleString() : '—'}</div>
+              <div class="tl-sub">₩${ev.price ? ev.price.toLocaleString() : '—'}${ev.note ? ' · 메모: ' + escapeHtml(ev.note) : ''}</div>
             </div><span class="tl-date">${(ev.ts || '').slice(0, 10)}</span>
           </div>`;
         if (ev.type === 'refund') {
