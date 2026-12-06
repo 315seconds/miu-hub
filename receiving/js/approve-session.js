@@ -46,7 +46,7 @@ function getBarcodeRange() {
 // 시작 바코드에서 count벌 만큼 이어진 끝 바코드 계산 (예: A26000226, 3 → A26000228)
 function previewEndBarcode(start, count) {
   if (!start || count < 1) return start;
-  const m = start.match(/^([A-Z]+\d{2,4})(\d+)$/);
+  const m = start.match(/^(A\d{2}|U\d{4})(\d+)$/);   // next_barcode(): A+YY+6자리, U+YYMM+4자리
   if (!m) return start;
   const [, head, tail] = m;
   const next = String(parseInt(tail, 10) + count - 1).padStart(tail.length, "0");

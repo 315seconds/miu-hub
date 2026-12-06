@@ -13,8 +13,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202611250612">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202611250612">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612061218">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612061218">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 <style>
 :root{
@@ -106,10 +106,10 @@ button{touch-action:manipulation}
 @media (prefers-reduced-motion:no-preference){.modal{animation:modal-in .14s ease-out}@keyframes modal-in{from{transform:translateY(8px);opacity:.7}to{transform:none;opacity:1}}}
 </style>
   <!-- auth-migration: 로그인 가드 -->
-  <script src="/miu-hub/shared/config.js?v=202611250612"></script>
+  <script src="/miu-hub/shared/config.js?v=202612061218"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/miu-hub/shared/supabase-client.js?v=202611250612"></script>
-  <script src="/miu-hub/shared/auth-guard.js?v=202611250612"></script>
+  <script src="/miu-hub/shared/supabase-client.js?v=202612061218"></script>
+  <script src="/miu-hub/shared/auth-guard.js?v=202612061218"></script>
 </head>
 <body>
 <header class="miu-header">
@@ -586,12 +586,23 @@ async function checkInventoryStatus(barcode){
 }
 
 async function loadBrandSuggestions(){
-  const { data, error } = await supabase
-    .from('inventory_items')
-    .select('brand')
-    .not('brand','is',null);
-  if(error) throw error;
-  const brands = [...new Set(data.map(row => row.brand.trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  // 서버가 한 번에 주는 행 수(5,000)보다 물건이 많아서, 전체 개수를 기준으로 받은 만큼씩 이어서 가져온다.
+  const brandSet = new Set();
+  let from = 0, total = null;
+  while (total === null || from < total) {
+    const { data, error, count } = await supabase
+      .from('inventory_items')
+      .select('brand', { count: 'exact' })
+      .not('brand','is',null)
+      .order('id')
+      .range(from, from + 4999);
+    if(error) throw error;
+    if (!data.length) break;
+    data.forEach(row => { const b = row.brand.trim(); if (b) brandSet.add(b); });
+    from += data.length;
+    total = count;
+  }
+  const brands = [...brandSet].sort((a,b)=>a.localeCompare(b));
   brandList.innerHTML = brands.map(brand => `<option value="${escapeHtml(brand)}">`).join('');
 }
 

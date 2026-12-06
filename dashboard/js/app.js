@@ -789,13 +789,21 @@ async function fetchOldCounts(names, days) {
 }
 
 async function fetchMonthlySales(locationNames) {
-  let query = sb.from('sold_items').select('store,price').gte('sold_date', monthStart());
+  let storeNames = null;
   if (locationNames) {
-    const storeNames = locationNames.filter(n => !WAREHOUSE.includes(n)).map(n => SOLD_PFX + n);
+    storeNames = locationNames.filter(n => !WAREHOUSE.includes(n)).map(n => SOLD_PFX + n);
     if (!storeNames.length) return {};
-    query = query.in('store', storeNames);
   }
-  const { data } = await query;
+  // 서버 응답 상한(5,000행)을 넘는 달이 있어(2026-05: 5,883건) 페이지로 나눠 받는다.
+  const data = [];
+  for (let from = 0; ; from += 1000) {
+    let query = sb.from('sold_items').select('store,price').gte('sold_date', monthStart()).order('id').range(from, from + 999);
+    if (storeNames) query = query.in('store', storeNames);
+    const { data: page, error } = await query;
+    if (error || !page?.length) break;
+    data.push(...page);
+    if (page.length < 1000) break;
+  }
   const r = {};
   (data || []).forEach(item => {
     const loc = item.store.replace(SOLD_PFX, '');

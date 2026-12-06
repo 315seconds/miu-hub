@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>매출 리포트 · 마켓인유</title>
 
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202611250612">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202611250612">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612061218">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612061218">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 
-<script src="/miu-hub/shared/config.js?v=202611250612"></script>
+<script src="/miu-hub/shared/config.js?v=202612061218"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202611250612"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202611250612"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612061218"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612061218"></script>
 
 <style>
   /* ── 월별 탭 ── */
@@ -519,9 +519,8 @@ function buildLocationTable() {
   }
 
   // 본점 (최근 3개월 평균)
-  const mainWithLoc = mainReports.filter(r => r.location);
-  if (mainWithLoc.length > 0) {
-    const recent = [...mainWithLoc].sort((a, b) => b.start_date.localeCompare(a.start_date)).slice(0, 3);
+  if (mainReports.length > 0) {
+    const recent = [...mainReports].sort((a, b) => b.start_date.localeCompare(a.start_date)).slice(0, 3);
     const n = recent.length;
     rows.push({
       store: `성수본점`,

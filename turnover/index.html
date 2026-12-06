@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>회전율 리포트 · MIU</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-  <link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202611250612">
-  <link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202611250612">
+  <link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612061218">
+  <link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612061218">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -66,10 +66,10 @@
     .note { padding: 0 16px 16px; font-size: 13px; color: var(--muted); }
   </style>
   <!-- auth-migration: 로그인 가드 -->
-  <script src="/miu-hub/shared/config.js?v=202611250612"></script>
+  <script src="/miu-hub/shared/config.js?v=202612061218"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/miu-hub/shared/supabase-client.js?v=202611250612"></script>
-  <script src="/miu-hub/shared/auth-guard.js?v=202611250612"></script>
+  <script src="/miu-hub/shared/supabase-client.js?v=202612061218"></script>
+  <script src="/miu-hub/shared/auth-guard.js?v=202612061218"></script>
 </head>
 <body>
 
@@ -149,7 +149,6 @@ async function sbHeaders() {
     Authorization: `Bearer ${token}`,
     Accept: 'application/json',
     'Range-Unit': 'items',
-    Range: '0-9999',
   };
 }
 
@@ -172,9 +171,21 @@ function h(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;'
 
 // ── Supabase fetch
 async function sbFetch(table, qs) {
-  const r = await fetch(`${SB_URL}/rest/v1/${table}?${qs}`, { headers: await sbHeaders() });
-  if (!r.ok) throw new Error(`${table}: ${r.status}`);
-  return r.json();
+  // 서버가 한 번에 주는 행 수(5,000)를 넘을 수 있어, 전체 개수를 기준으로 받은 만큼씩 이어서 가져온다.
+  const out = [];
+  let from = 0, total = null;
+  while (total === null || from < total) {
+    const r = await fetch(`${SB_URL}/rest/v1/${table}?${qs}&order=id`, {
+      headers: { ...await sbHeaders(), Range: `${from}-${from + 4999}`, Prefer: 'count=exact' },
+    });
+    if (!r.ok) throw new Error(`${table}: ${r.status}`);
+    const rows = await r.json();
+    if (!rows.length) break;
+    out.push(...rows);
+    from += rows.length;
+    total = Number((r.headers.get('Content-Range') || '').split('/')[1]);
+  }
+  return out;
 }
 async function sbChunked(table, baseQs, key, values, size = 200) {
   const out = [];
