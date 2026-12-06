@@ -24,7 +24,7 @@
 | `dashboard/` | 매장 현황판 + 매장 철수(`#home #closed #loc/<이름>` 해시 라우팅). 재고조사 진행 중이면 홈 상단에 `stocktake/`로 가는 배너만 뜬다 |
 | `stocktake/` | 재고조사 v2(2026-11-04 전면 재작성). `index`(역할별 시작)·`scan`(직원 스캐너, 오프라인 큐)·`admin`(관리자: 시작·위치별 진행·닫기)·`results`(결과 검토·후속 처리). 공용 `js/common.js`. 홈 "비정기 작업" 타일. 규칙은 4.2 |
 | `sold-report/`, `turnover/` | 일별 판매 리포트 / 회전율(`turnover`는 홈 메뉴에 없음, 직접 URL) |
-| `report/` | 매출 리포트(키오스크 엑셀 업로드→파싱→분석→`sales_reports`). `migrate.html`, `patch-*.html`은 일회성 |
+| `report/` | 매출 리포트(키오스크 엑셀 업로드→파싱→분석→`sales_reports`) |
 | `letter/` | 주간 프라이싱 레터(`index`, `all`, `status`=황태훈·이강철·김성경 전용 열람 현황) |
 | `sales-letter/` | 판매 레터(김민지 수신, 황태훈은 열람 현황에서 확인): 평일 아침 지난 영업일 판매된 대상 물건 목록(`sales_letters`) |
 | `logistics-request/` | 매장 매니저 최영훈(+황태훈·김민지·이강철·김성경) 전용 물류요청 보조: 기간·매장 선택 → 카테고리별 판매수량+가격대 분포 엑셀. 브라우저에서 `sold_items`×`inventory_items.category` 집계(DB 변경 없음) |
@@ -41,7 +41,7 @@
 - 로드 순서: tokens.css → layout.css → supabase-js CDN → `shared/config.js` → `supabase-client.js` → `auth-guard.js`. 새 페이지 UI는 `.miu-*`(layout.css) 규약, 헤더·뒤로가기는 `letter/*`를 본뜬다. 홈 `index.html`만 자체 인라인 CSS.
 - 전역: `window.sb`(공용 클라이언트, 세션 localStorage 공유), `MIU_USER`, `MIU_PROFILE`(**`undefined`=로딩 중, `null`=실패**; 쓰기 전 `undefined` 동안 100ms 간격 폴링하는 관용구), `miuLoginName()`, `miuSetFixedName(select,name)`.
 - 일부 페이지(`sold-report`, `turnover`, `item-scanner`)는 `window.sb` 대신 세션 `access_token`으로 REST/RPC를 직접 호출한다. 토큰 없으면 실패.
-- 가드 없는 페이지: `login.html`, `design-system.html`, `move/compare-barcodes.html`(개발용, 비로그인 차단 후 동작 안 할 것 `[추정]`).
+- 가드 없는 페이지: `login.html`, `design-system.html`.
 - `manifest.json`의 theme_color는 토큰·`index.html` 메타와 다르다.
 - **디자인 규칙(2026-11-15 개편, "현장형 따뜻한 실용 UI")**: 직원이 거의 폰으로 쓴다. 크림 바탕 + 포인트 색은 **테라코타 하나**(`--miu-primary` #9f5238, 흰 글자 5.6:1. 옛 연한 코랄 #cc785c는 `--miu-primary-soft`로 큰 면·장식에만, 글자·버튼 배경 금지). 색으로 기능을 구분하지 않는다(상태 색은 상태 표시에만: `.miu-chip.success|warn|danger`, `.miu-alert`). 탭 대상 44px(칩 40px)·정보 글자 13px 이상(배지 12px)·입력 16px(폰에서 CSS가 강제), 숫자는 고딕+`tabular-nums`(**글꼴은 Pretendard 하나, 명조 폐지 2026-11-25**: `--miu-serif`는 제목용으로 Pretendard를 가리키는 옛 이름일 뿐이며 이탤릭도 쓰지 않는다), 위험 동작은 `.miu-btn-danger`로 주 버튼과 떼기. sticky 하위 요소는 `top: var(--miu-header-h)`·z-index 9. 새 화면은 `layout.css`의 `.miu-chip-btn`·`.miu-tabs/.miu-tab`·`.miu-alert`·`.miu-state.compact`·`.miu-page`·`.miu-action-bar`를 쓰고 페이지마다 칩·탭·오류 박스를 새로 만들지 않는다. 이모지 대신 Phosphor(`ph-bold`). viewport는 `width=device-width, initial-scale=1, viewport-fit=cover`(확대를 막지 않는다). 렌더 확인은 로그인 없이 스텁으로(운영 DB에 닿지 않게); 캐시 때문에 공유 CSS 변경이 안 보이면 캐시를 끈 서버·새 origin으로 연다.
 - **등락 색(2026-11-15 사용자 결정)**: 상승 빨강·하락 파랑(한국 주식 앱 관례) + ▲▼ 기호. 토큰 `--miu-up`(#b03a2e)·`--miu-down`(#2f5d9e), 변화 없음 `--miu-muted`. 성공·오류 같은 상태 색(`--miu-success`/`--miu-error`)과 섞어 쓰지 않는다(새 증감 표시는 `.miu-stat-delta.up|down`이나 이 토큰으로). 적용: 홈 어제 매출(합계·매장 행), `receiving/index` 월 누적 비교, `category-analysis`.

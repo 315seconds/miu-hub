@@ -28,7 +28,6 @@ EXCLUDE_HTML = {
     'index-legacy.html',
     'move/index-iframe-backup.html',
     'report/index-iframe-backup.html',
-    'move/compare-barcodes.html',   # 일회성 유틸
 }
 
 def is_excluded(html: Path) -> bool:

@@ -44,7 +44,7 @@ STAGING_ANON_KEY=<스테이징 anon key>
 STAGING_SERVICE_ROLE_KEY=<스테이징 service_role key>
 ```
 
-**주의**: `.env.staging`도 gitignore(`*.env`)에 걸려 있어 커밋되지 않음. 안전.
+**주의**: `.env.staging`은 루트 `.gitignore`의 `.env.*`로, 덤프 폴더 `out/`은 `scripts/staging-setup/out/`로 커밋에서 제외된다.
 
 ## 실행 순서
 

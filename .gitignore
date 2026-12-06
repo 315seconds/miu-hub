@@ -1,7 +1,10 @@
 .DS_Store
 *.env
+.env.*
+!.env.example
 *.log
 __pycache__/
 *.pyc
 supabase/.temp/
 item-scanner/supabase/.temp/
+scripts/staging-setup/out/
