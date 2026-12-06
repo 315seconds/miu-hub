@@ -515,7 +515,12 @@ async function main() {
       if (!labelItems.length) { appAlert("다운로드할 항목이 없습니다."); return; }
       const ws = XLSX.utils.aoa_to_sheet([
         ["상품명", "바코드", "판매단가"],
-        ...labelItems.map(it => [it.displayName || "", it.barcode, it.price]),
+        ...labelItems.map(it => {
+          // 영수증 상품 칸이 "바코드 이름" 형식이어야 매출 리포트가 카테고리를 찾는다(receiving/js/labels.js와 같은 형식). 이미 바코드가 이름에 들어 있으면 그대로 둔다.
+          const name = (it.displayName || "").trim();
+          const kioskName = name.toUpperCase().includes(String(it.barcode).toUpperCase()) ? name : [it.barcode, name].filter(Boolean).join(" ");
+          return [kioskName, it.barcode, it.price];
+        }),
       ]);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Sheet1");

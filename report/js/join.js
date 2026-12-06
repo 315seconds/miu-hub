@@ -23,8 +23,9 @@ function buildPriceMap(ingoItems) {
     return db - da;  // 최근 먼저
   });
   for (const item of sorted) {
-    if (!map.has(item.바코드) && item.금액 != null) {
-      map.set(item.바코드, item.금액);
+    const key = String(item.바코드).toUpperCase();   // 영수증에 소문자로 찍힌 바코드도 찾도록 대문자 키로 통일
+    if (!map.has(key) && item.금액 != null) {
+      map.set(key, item.금액);
     }
   }
   return map;
@@ -34,8 +35,9 @@ function buildPriceMap(ingoItems) {
 function buildCategoryMap(ingoItems) {
   const map = new Map();
   for (const item of ingoItems) {
-    if (item.바코드 && !map.has(item.바코드)) {
-      map.set(item.바코드, item.소분류);
+    const key = String(item.바코드 || '').toUpperCase();
+    if (key && !map.has(key)) {
+      map.set(key, item.소분류);
     }
   }
   return map;

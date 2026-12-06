@@ -49,7 +49,7 @@ function explodeItems(transactions, priceMap, categoryMap, isForeign) {
     const foreign = isForeign(tx.카드발급사명);
 
     // 각 바코드의 입고 단가
-    const prices = items.map(bc => priceMap.get(bc));
+    const prices = items.map(bc => priceMap.get(String(bc).toUpperCase()));
     const known = prices.filter(p => p != null);
     const unknownCnt = prices.filter(p => p == null).length;
     const knownSum = known.reduce((s, p) => s + p, 0);
@@ -74,13 +74,13 @@ function explodeItems(transactions, priceMap, categoryMap, isForeign) {
     for (let i = 0; i < items.length; i++) {
       const bc = items[i];
       if (isConsumable(bc)) continue;  // 소모품 제외 (pb숫자)
-      const rawCat = categoryMap.get(bc) || '미매칭';
+      const rawCat = categoryMap.get(String(bc).toUpperCase()) || '미매칭';
       const { base, isOnline } = catFlags(rawCat);
       if (isExcludedCategory(base)) continue;  // C, 위탁 제외
 
       out.push({
         transaction_time: tx.거래일시,
-        barcode: bc,
+        barcode: String(bc).toUpperCase(),
         category: rawCat,
         category_base: base,
         is_online: isOnline,
