@@ -8,10 +8,7 @@ const ZPL_CONFIGS = {
 };
 let ZPL = ZPL_CONFIGS.online;
 
-// 온라인 입고라도 옷이 아닌 잡화는 카테고리에 "온" 접두사를 붙이지 않음
-const NON_CLOTHING_CATEGORIES = new Set(["신발", "가방", "패션잡화", "넥타이", "벨트", "ETC", "패브릭", "모자"]);
-
-// 온라인 입고라도 특정 바코드 접두어 세션은 카테고리에 "온" 접두사를 붙이지 않음
+// 온라인 입고라도 특정 바코드 접두어 세션은 카테고리에 "온" 접두사를 붙이지 않음 (work_automation/scripts/process_inventory.py 의 NO_ON_BARCODE_PREFIXES 와 같아야 한다)
 const NO_ON_BARCODE_PREFIXES = new Set(["WWA"]);
 
 // ZPL ^FD 필드에 ^ 문자가 들어가면 명령어로 해석되므로 제거
@@ -229,14 +226,15 @@ async function buildItemsFromSession(sessionId) {
       (itemsByHanger[it.hanger_id] ??= []).push(it);
     }
 
+    const noPrefixCategories = new Set((await miuLoadCategories()).filter(c => !c.online_prefix).map(c => c.name.toUpperCase()));
+
     // 행거 순서(hanger_number 오름차순) 그대로 순회 → 바코드 자동할당이 행거 순서를 따르도록 보장
     for (const hanger of hangers) {
       for (const it of (itemsByHanger[hanger.id] || [])) {
+        // 온라인 입고의 "온" 접두사: DB 에는 입고 처리 크론(process_inventory.py)이 바코드 부여 직후 기록하지만, 그 전에 인쇄해도 라벨이 같도록 같은 규칙으로 붙인다.
+        // 잡화 등 접두사를 안 붙이는 카테고리는 item_categories(online_prefix=false)가 기준이고, 이미 "온"이 붙어 있으면(크론이 먼저 처리) 다시 붙이지 않는다.
         let category = it.category || "";
-        // 온라인 입고라도 옷이 아닌 잡화는 카테고리에 "온" 접두사를 붙이지 않음
-        // DB category는 익일 새벽 sync_stock_items.py가 엑셀 H열(이미 접두사 붙은 값)로
-        // 덮어쓰므로, 이미 "온"으로 시작하면 중복으로 또 붙이지 않는다.
-        if (sess.location === "온라인" && !category.startsWith("온") && !NON_CLOTHING_CATEGORIES.has(category) && !NO_ON_BARCODE_PREFIXES.has(sess.barcode_prefix)) category = "온" + category;
+        if (sess.location === "온라인" && category && !category.startsWith("온") && !noPrefixCategories.has(category.toUpperCase()) && !NO_ON_BARCODE_PREFIXES.has(sess.barcode_prefix)) category = "온" + category;
         allItems.push({
           price: isFinite(Number(it.price)) ? Number(it.price) : 0,
           brand: it.brand || "",

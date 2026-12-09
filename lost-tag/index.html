@@ -6,8 +6,8 @@
 <title>택분실 처리 — 마켓인유</title>
 <meta name="theme-color" content="#faf9f5">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612061316">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612061316">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612090147">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612090147">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 <style>
 [hidden] { display: none !important; }
@@ -47,10 +47,11 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
 .guide ol, .guide ul { margin: 0; padding-left: 20px; }
 .guide li + li { margin-top: 2px; }
 </style>
-<script src="/miu-hub/shared/config.js?v=202612061316"></script>
+<script src="/miu-hub/shared/config.js?v=202612090147"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612061316"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612061316"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612090147"></script>
+<script src="/miu-hub/shared/categories.js?v=202612090147"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612090147"></script>
 </head>
 <body>
 
@@ -115,12 +116,8 @@ const BUCKET = 'lost-tags';
 const OVERDUE = 7;   // 이 일수를 넘긴 미처리 건은 "7일 초과"
 const ST = { registered: '전달 대기', received: '수령 확인', identified: '바코드 찾음', new_entry: '신규 입고 처리', cancelled: '취소' };
 const DONE_LIMIT = 50;
-// 카테고리 목록은 receiving/js/hanger.js 의 CATEGORIES 와 같아야 한다(입고 화면과 같은 값으로 들어가게). 한쪽을 바꾸면 다른 쪽도 고친다.
-const CATEGORIES = [
-  '자켓', '바람막이', '플리스', 'PK셔츠', '셔츠', '스웻셔츠', '반팔티', '긴팔티', '나시티', '스웨터',
-  '하와이안셔츠', '타이다이', '원피스', '스커트', '반바지', '긴바지', '트랙팬츠', '블라우스',
-  '신발', '가방', '패션잡화', '넥타이', '벨트', '패브릭', '셋업', '모자', 'C',
-];
+// 카테고리 목록은 입고 화면(receiving/js/hanger.js)과 같은 기준(item_categories.active)이다. load()에서 채운다.
+let CATEGORIES = [];
 // 신규입고 위치: 바코드 번호 체계(공동물류 = A, 온라인 = U)가 이 두 곳뿐이다(DB next_barcode()가 같은 이름을 쓴다).
 const ENTRY_LOCATIONS = ['공동물류', '온라인'];
 
@@ -147,14 +144,16 @@ async function load() {
     const q = S.tab === 'open'
       ? window.sb.from('lost_tag_items').select(cols).in('status', ['registered', 'received']).order('reported_at', { ascending: true })
       : window.sb.from('lost_tag_items').select(cols).in('status', ['identified', 'new_entry', 'cancelled']).order('resolved_at', { ascending: false }).limit(DONE_LIMIT);
-    const [r, t, w] = await Promise.all([
+    const [r, t, w, cats] = await Promise.all([
       q,
       window.sb.rpc('store_today'),
       window.sb.from('locations').select('name').eq('is_active', true).eq('kind', 'warehouse').order('name'),
+      miuLoadCategories(),
     ]);
     const err = r.error || t.error || w.error;
     if (err) throw err;
     S.rows = r.data; S.today = t.data;
+    CATEGORIES = cats.filter((c) => c.active).map((c) => c.name);
     S.warehouses = w.data.map((x) => x.name).filter((n) => n !== '세탁실');   // 세탁실은 세탁·수선 임시 위치라 최종 보관 위치가 아니다(서버도 같은 규칙)
     const paths = [...new Set(S.rows.flatMap((x) => [x.photo_front, x.photo_label]).filter(Boolean))];
     S.urls = new Map();

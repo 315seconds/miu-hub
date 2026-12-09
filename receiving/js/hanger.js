@@ -1,9 +1,7 @@
 const HANGER_ID = getParam("id");
-const CATEGORIES = [
-  "자켓", "바람막이", "플리스", "PK셔츠", "셔츠", "스웻셔츠", "반팔티", "긴팔티", "나시티", "스웨터",
-  "하와이안셔츠", "타이다이", "원피스", "스커트", "반바지", "긴바지", "트랙팬츠", "블라우스",
-  "신발", "가방", "패션잡화", "넥타이", "벨트", "패브릭", "셋업", "모자", "C",
-];
+let CATEGORIES = [];   // 입력 목록 = item_categories(active). load()에서 채운다(코드에 이름 목록을 두지 않는다)
+// 과거 이름(예: 패션잡화)을 가진 물건을 수정할 때 선택값이 사라지지 않도록 현재 값은 목록에 없어도 보여 준다.
+function categoryOptions(current) { return current && !CATEGORIES.includes(current) ? [...CATEGORIES, current] : CATEGORIES; }
 function categoryLabel(c) { return c === "C" ? "C(균일가)" : c; }
 
 let SESSION = null;
@@ -47,6 +45,7 @@ async function load() {
     currentCategory = loaded.length ? (loaded[loaded.length - 1].category || "") : "";
     unphotographedCount = loaded.filter(it => !it.photo_url).length;
     unbrandedCount = loaded.filter(it => !it.brand).length;
+    CATEGORIES = (await miuLoadCategories()).filter(c => c.active).map(c => c.name);
     await waitMyName();   // "내 행거" 판별을 로그인한 계정 이름으로 한다
     render(loaded);
     if (SESSION.status === "pending") { loadSessionBrands(); loadTodayBrands(); }
@@ -94,7 +93,7 @@ function render(items) {
           <label>카테고리</label>
           <select id="category-select">
             <option value="">카테고리 선택</option>
-            ${CATEGORIES.map(c => `<option value="${escapeHtml(c)}"${c === currentCategory ? " selected" : ""}>${escapeHtml(categoryLabel(c))}</option>`).join("")}
+            ${categoryOptions(currentCategory).map(c => `<option value="${escapeHtml(c)}"${c === currentCategory ? " selected" : ""}>${escapeHtml(categoryLabel(c))}</option>`).join("")}
           </select>
         </div>
         ${isBulkC ? "" : `
@@ -209,7 +208,7 @@ function openEditItemModal(item) {
       <div class="form-group" style="margin-bottom:10px">
         <label>카테고리</label>
         <select id="edit-category">
-          ${CATEGORIES.map(c => `<option value="${escapeHtml(c)}"${c === item.category ? " selected" : ""}>${escapeHtml(categoryLabel(c))}</option>`).join("")}
+          ${categoryOptions(item.category).map(c => `<option value="${escapeHtml(c)}"${c === item.category ? " selected" : ""}>${escapeHtml(categoryLabel(c))}</option>`).join("")}
         </select>
       </div>
       <div class="form-group" style="margin-bottom:10px">

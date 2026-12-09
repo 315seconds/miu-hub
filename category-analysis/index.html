@@ -6,8 +6,8 @@
 <title>카테고리 판매 분석 — 마켓인유</title>
 <meta name="theme-color" content="#faf9f5">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612061316">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612061316">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612090147">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612090147">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 <style>
 body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(--miu-ink); word-break: keep-all; }
@@ -118,10 +118,11 @@ details.help[open] > summary::after { content: '−'; }
 .hbody th, .hbody td { padding: 7px 6px; border-bottom: 1px solid var(--miu-hairline-soft); text-align: left; vertical-align: top; }
 .hbody th { color: var(--miu-muted); font-weight: 600; }
 </style>
-<script src="/miu-hub/shared/config.js?v=202612061316"></script>
+<script src="/miu-hub/shared/config.js?v=202612090147"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612061316"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612061316"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612090147"></script>
+<script src="/miu-hub/shared/categories.js?v=202612090147"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612090147"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
 <body>
@@ -144,7 +145,8 @@ const ALLOWED_NAMES = ['최영훈', '황태훈', '김민지', '이강철', '김�
 const ALL = '전체';
 const BAND_LABELS = ['~1만', '1~2만', '2~3만', '3~4만', '4~5만', '5~7만', '7~10만', '10만~'];
 // 행거에 거는 물건이 아닌 카테고리(앞의 '온' 제거 후 비교). 행거수가 입력돼 있으면 행거 카테고리로 본다.
-const NON_HANGER = new Set(['가방', '패션잡화', 'ETC', '패브릭', '신발', '모자', '봉투', '위탁', '(카테고리 미확인)']);
+// 잡화(가방·모자·신발·패브릭·ETC 계열의 세분화 이름 포함)·봉투·위탁은 item_categories(hanger=false)에서 채운다. 아래는 SQL이 만드는 가짜 카테고리.
+const NON_HANGER = new Set(['(카테고리 미확인)']);
 const SECTIONS = ['물류', '온라인', '행거 외'];
 // 판매·재고가 없어도 행거수 입력 칸에 항상 보여 줄 매장별 카테고리(아직 입력 전이라 목록에 안 뜨는 것).
 const MG_EXTRA = { 신사: ['플리스'], 상수: ['플리스'] };
@@ -207,12 +209,12 @@ async function fetchPerf(from, to) {
 function sectionOf(cat, h) {
   const online = cat.startsWith('온');
   const base = online ? cat.slice(1) : cat;
-  if (!(h > 0) && NON_HANGER.has(base)) return '행거 외';
+  if (!(h > 0) && NON_HANGER.has(base.toUpperCase())) return '행거 외';
   return online ? '온라인' : '물류';
 }
 
 function signalOf(i, section) {
-  if (i.section === '행거 외') return { k: 'na', t: '행거 외' };
+  if (i.section === '행거 외') return i.qty > 0 && i.qty < MIN_QTY ? { k: 'muted', t: '표본 적음' } : { k: 'na', t: '행거 외' };
   if (!(i.h > 0)) return i.qty > 0 ? { k: 'warn', t: '행거 미입력' } : { k: 'na', t: '-' };
   if (i.index == null) return { k: 'na', t: '-' };
   if (i.index <= IDX_DOWN) return { k: 'danger', t: '줄이기' };
@@ -486,7 +488,7 @@ async function loadHangers(store) {
 function mgCategories(store) {
   const fromPerf = [...(S.cur.get(store) || new Map()).values()]
     .filter((r) => r.qty !== 0 || r.stock > 0 || r.h > 0)
-    .filter((r) => r.h > 0 || !NON_HANGER.has(r.category.startsWith('온') ? r.category.slice(1) : r.category))
+    .filter((r) => r.h > 0 || !NON_HANGER.has((r.category.startsWith('온') ? r.category.slice(1) : r.category).toUpperCase()))
     .sort((a, b) => b.rev - a.rev).map((r) => r.category);
   const known = [...S.mgRows.latest.keys()];
   return [...new Set([...fromPerf, ...known, ...(MG_EXTRA[store] || [])])].sort((a, b) => (a.startsWith('온') - b.startsWith('온')));
@@ -601,7 +603,7 @@ function buildWorkbook() {
     '평균 행거수: 기간의 하루하루에 그날 유효한 행거수를 적용해 평균. 기간 중 행거수를 바꿨다면 바뀐 날짜가 반영됨. 첫 입력일 이전 기간은 첫 입력값으로 채움.',
     '행거당 판매액 = 판매액 ÷ 평균 행거수. 행거당 판매수 = 판매벌수 ÷ 평균 행거수. 행거당 일평균 판매액 = 판매액 ÷ (행거수×일수 합).',
     '매출비중·행거비중: 같은 구간(물류/온라인) 안에서 행거수가 입력된 카테고리끼리의 비중. 효율지수 = 매출비중 ÷ 행거비중 × 100 (100 = 구간 평균).',
-    `신호: 효율지수 ${IDX_UP} 이상 늘리기, ${IDX_DOWN} 이하 줄이기, 그 사이 유지. 판매 ${MIN_QTY}벌 미만의 늘리기는 표본 적음. 행거수 미입력은 판단 불가. 가방·패션잡화·ETC·패브릭·신발·모자·봉투·위탁은 "행거 외".`,
+    `신호: 효율지수 ${IDX_UP} 이상 늘리기, ${IDX_DOWN} 이하 줄이기, 그 사이 유지. 판매 ${MIN_QTY}벌 미만의 늘리기는 표본 적음. 행거수 미입력은 판단 불가. 잡화(가방·모자·신발·패브릭·ETC 계열)·봉투·위탁은 "행거 외"이며 판매 ${MIN_QTY}벌 미만이면 표본 적음.`,
     '현재 재고·재고 소진 예상(재고 ÷ 일평균 판매벌수): 조회 기간이 아니라 지금 시점의 매장 재고 기준.',
     '입고 후 30일 내 판매 / 판매까지 일수: 입고일을 아는 판매 기준. 이전 이력이 오래된 물건이 섞여 평균 대신 중앙값을 사용.',
     '가격대: 개당 판매가 기준, 하한 포함·상한 미포함. 값은 수량.',
@@ -656,7 +658,7 @@ function renderHelp() {
       <dt>행거당 판매수</dt><dd>판매벌수 ÷ 평균 행거수. 행거 한 개에서 몇 벌이 빠졌는지예요. 값이 작으면 걸어만 두고 안 나가는 행거예요.</dd>
       <dt>매출비중 · 행거비중</dt><dd>같은 구간(물류/온라인) 안에서, 행거수가 입력된 카테고리끼리 계산한 비중이에요. 매출비중은 그 카테고리가 번 몫, 행거비중은 차지한 행거 몫이에요.</dd>
       <dt>효율지수</dt><dd>매출비중 ÷ 행거비중 × 100. <b>100이 같은 구간의 평균</b>이에요. 143이면 평균보다 행거를 43% 더 효율적으로 쓰는 거예요. 50이면 차지한 자리의 절반만 벌고 있어요.</dd>
-      <dt>신호 (늘리기 / 유지 / 줄이기)</dt><dd>효율지수 ${IDX_UP} 이상이면 <b>늘리기</b>, ${IDX_DOWN} 이하면 <b>줄이기</b>, 그 사이는 <b>유지</b>예요. 판매가 ${MIN_QTY}벌 미만인데 지수만 높으면 <b>표본 적음</b>, 행거수를 입력하지 않았는데 팔렸으면 <b>행거 미입력</b>, 가방·패션잡화·모자·ETC·패브릭·신발·봉투·위탁은 <b>행거 외</b>로 따로 둬요.</dd>
+      <dt>신호 (늘리기 / 유지 / 줄이기)</dt><dd>효율지수 ${IDX_UP} 이상이면 <b>늘리기</b>, ${IDX_DOWN} 이하면 <b>줄이기</b>, 그 사이는 <b>유지</b>예요. 판매가 ${MIN_QTY}벌 미만인데 지수만 높으면 <b>표본 적음</b>, 행거수를 입력하지 않았는데 팔렸으면 <b>행거 미입력</b>이에요. 잡화(가방·모자·신발·패브릭·ETC 계열, 숄더백·비니처럼 세분화된 이름 포함)·봉투·위탁은 <b>행거 외</b>로 따로 두고, 판매가 ${MIN_QTY}벌 미만이면 <b>표본 적음</b>으로 보여요.</dd>
       <dt>현재 재고 · 재고 소진 예상</dt><dd>그 매장에 지금 있는 재고, 그리고 재고 ÷ (판매벌수 ÷ 기간 일수). 지금 속도로 팔면 며칠치인지예요. 재고는 <b>조회 기간이 아니라 지금</b> 기준이에요.</dd>
       <dt>입고 후 30일 내 판매 · 판매까지 걸린 일수</dt><dd>팔린 물건 중 입고 후 30일 안에 팔린 비율, 그리고 입고부터 판매까지 걸린 일수의 중앙값(오래 묵은 물건이 평균을 끌어올리지 않게 중앙값을 써요). 높은 비율·짧은 일수일수록 회전이 빠른 카테고리예요.</dd>
       <dt>가격대별 판매벌수</dt><dd>개당 판매가 기준 8구간 막대예요(하한 포함, 상한 미포함: 1만원은 「1~2만」). 어느 가격대가 팔리는지 보고 어떤 가격대 물건을 채울지 정할 때 써요.</dd>
@@ -840,6 +842,7 @@ async function fetchStoreNames() {
   }
   try {
     S.stores = await fetchStoreNames();
+    (await miuLoadCategories()).filter((c) => !c.hanger).forEach((c) => NON_HANGER.add(c.name.toUpperCase()));
   } catch (e) { root.innerHTML = '<div class="miu-state compact"><div class="miu-state-icon"><i class="ph-bold ph-warning-circle"></i></div><div class="miu-state-title">불러오지 못했어요</div><button class="miu-btn miu-btn-primary" onclick="location.reload()">다시 시도</button></div>'; return; }
   const yesterday = addDays(kstDate(), -1);
   S.to = yesterday; S.from = addDays(yesterday, -13); S.mgDate = kstDate();
