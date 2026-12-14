@@ -13,8 +13,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="마켓인유">
 
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612140407">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612140407">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612140420">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612140420">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 
 <style>
@@ -194,16 +194,6 @@
 </head>
 <body class="miu-app">
 
-<!-- 로컬 프리뷰 전용 역할 전환 바 (운영에서는 숨김) -->
-<div class="miu-demo-bar" id="demo-bar" hidden>
-  <span>로컬 역할 테스트</span>
-  <button type="button" data-demo-role="admin">관리자</button>
-  <button type="button" data-demo-role="logistics">물류팀</button>
-  <button type="button" data-demo-role="online">온라인팀</button>
-  <button type="button" data-demo-role="manager">매장매니저</button>
-  <button type="button" data-demo-role="store_staff">매장스탭</button>
-</div>
-
 <header class="miu-header" style="padding:8px 16px">
   <div class="home-header-inner">
     <a href="/miu-hub/" class="home-brand-link" aria-label="Market in U 홈">
@@ -293,13 +283,13 @@
   </div>
 </div>
 
-<script src="/miu-hub/shared/config.js?v=202612140407"></script>
+<script src="/miu-hub/shared/config.js?v=202612140420"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612140407"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612140407"></script>
-<script src="/miu-hub/shared/fmt.js?v=202612140407"></script>
-<script src="/miu-hub/shared/ui.js?v=202612140407"></script>
-<script src="/miu-hub/shared/roles.js?v=202612140407"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612140420"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612140420"></script>
+<script src="/miu-hub/shared/fmt.js?v=202612140420"></script>
+<script src="/miu-hub/shared/ui.js?v=202612140420"></script>
+<script src="/miu-hub/shared/roles.js?v=202612140420"></script>
 
 <script>
 (async function initHome() {
@@ -350,10 +340,6 @@
       cancelText: '취소',
     });
     if (!ok) return;
-    if (window.MIU_DEMO) {
-      window.miuToast('로컬 프리뷰 모드에서는 로그아웃하지 않습니다.', 'warn');
-      return;
-    }
     await window.sb.auth.signOut();
     window.location.replace('/miu-hub/login.html');
   });
@@ -406,86 +392,6 @@
     window.miuRenderBottomNav(window.miuRoles.getBottomNav(role), 'home', openAllMenu);
   }
 
-  // ── 로컬 프리뷰 모드 (?demo=1) ────────────────────────────────────────────
-  if (window.MIU_DEMO) {
-    const bar = document.getElementById('demo-bar');
-    bar.hidden = false;
-
-    const demoSales = [
-      { store: '성수', sales: 3124000, prev: 2519000, active: true },
-      { store: '홍대입구', sales: 2189200, prev: 1972000, active: true },
-      { store: '신사', sales: 1310000, prev: 1394000, active: true },
-      { store: '상수', sales: 835000, prev: 766000, active: true },
-    ];
-    const totalSales = demoSales.reduce((s, r) => s + r.sales, 0);
-    const totalPrev = demoSales.reduce((s, r) => s + r.prev, 0);
-    document.getElementById('sales-eyebrow').textContent = '어제 12/13(일) 매출 · 현금 포함';
-    document.getElementById('sales-total').textContent = won(totalSales);
-    document.getElementById('sales-sub').innerHTML =
-      `지난주 일요일 대비 ${deltaHtml(totalSales, totalPrev)} (+${won(totalSales - totalPrev)}) · 214벌`;
-    document.getElementById('sales-stores').innerHTML = demoSales.map((r) => `
-      <div class="sales-row">
-        <span class="nm">${esc(r.store)}</span>
-        <span class="amt">${won(r.sales)}</span>
-        ${deltaHtml(r.sales, r.prev)}
-      </div>
-      ${r.store === '성수' ? '<div class="sales-vis">방문객 312명 · 구매 86건 · 전환율 27.6% (7일 25.1%)</div>' : ''}
-    `).join('');
-
-    const demoQueues = {
-      admin: [
-        { icon: 'ph-check-circle', title: '입고 승인 대기', sub: '공동물류 2세션 검토 필요', badge: '2건', badgeCls: 'warn', href: '/miu-hub/receiving/approve.html' },
-        { icon: 'ph-tag', title: '택분실 처리 대기', sub: '7일 초과 1건 포함 · 수령 및 매칭', badge: '대기 3', badgeCls: 'danger', href: '/miu-hub/lost-tag/' },
-        { icon: 'ph-washing-machine', title: '세탁실 7일 초과', sub: '완료 확인 및 라벨 재출력 필요', badge: '4벌', badgeCls: 'warn', href: '/miu-hub/laundry/' },
-      ],
-      logistics: [
-        { icon: 'ph-play-circle', title: '진행 중인 입고 이어하기', sub: '공동물류 세션 · 행거 등록 중', badge: '이어하기', badgeCls: 'success', href: '/miu-hub/receiving/session-list.html' },
-        { icon: 'ph-check-circle', title: '입고 승인 대기', sub: '승인 후 바코드 라벨 일괄출력', badge: '2건', badgeCls: 'warn', href: '/miu-hub/receiving/approve.html' },
-        { icon: 'ph-washing-machine', title: '세탁실 7일 초과', sub: '돌아온 옷 완료 처리', badge: '4벌', badgeCls: 'warn', href: '/miu-hub/laundry/' },
-      ],
-      online: [
-        { icon: 'ph-play-circle', title: '진행 중인 온라인 입고 이어하기', sub: '온라인 세션 · 행거 등록 중', badge: '이어하기', badgeCls: 'success', href: '/miu-hub/receiving/session-list.html' },
-        { icon: 'ph-check-circle', title: '입고 승인 대기', sub: '승인 후 U 바코드 라벨 출력', badge: '1건', badgeCls: 'warn', href: '/miu-hub/receiving/approve.html' },
-      ],
-      manager: [
-        { icon: 'ph-chart-bar-horizontal', title: '카테고리 판매 분석', sub: '행거당 판매액 · 재고 소진 확인', badge: '바로가기', badgeCls: 'muted', href: '/miu-hub/category-analysis/' },
-        { icon: 'ph-truck', title: '물류요청 판매 집계', sub: '기간·매장별 카테고리 수량 엑셀', badge: '엑셀', badgeCls: 'muted', href: '/miu-hub/logistics-request/' },
-      ],
-      store_staff: [
-        { icon: 'ph-list-checks', title: '오늘 매장 체크리스트', sub: '성수 · 오픈 완료, 마감 3개 남음', badge: '5 / 8', badgeCls: 'warn', href: '/miu-hub/manual/' },
-        { icon: 'ph-book-open-text', title: '업무 매뉴얼 검색', sub: '키오스크 · 환불 · 택분실 안내', badge: '열기', badgeCls: 'muted', href: '/miu-hub/manual/' },
-      ],
-    };
-
-    function setDemoRole(r) {
-      menuCtx.canLogistics = r === 'admin' || r === 'manager';
-      menuCtx.storeManualRole = r === 'store_staff' ? 'staff' : r === 'admin' ? 'manager' : null;
-      menuCtx.isLetterAdmin = r === 'admin';
-      menuCtx.hasWeeklyLetter = r !== 'store_staff';
-      menuCtx.unreadWeeklyLetter = r === 'admin';
-      menuCtx.lostTagBadge = r === 'admin' ? '7일 초과 1 · 대기 3' : '';
-      menuCtx.lostTagLate = r === 'admin';
-      applyRoleShell(r);
-      renderQueue(demoQueues[r] || []);
-      bar.querySelectorAll('button[data-demo-role]').forEach((b) => b.classList.toggle('on', b.dataset.demoRole === r));
-    }
-
-    bar.addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-demo-role]');
-      if (!btn) return;
-      const r = btn.dataset.demoRole;
-      const u = new URL(window.location.href);
-      u.searchParams.set('role', r);
-      window.history.replaceState(null, '', u.toString());
-      setDemoRole(r);
-    });
-
-    const initialRole = window.miuRoles.resolveRole(profile, {});
-    setDemoRole(initialRole);
-    return;
-  }
-
-  // ── 운영/실데이터 모드 ─────────────────────────────────────────────────────
   // 1) 어제 매출 카드 (기존 RPC 그대로 사용)
   (async function loadYesterdaySales() {
     const card = document.getElementById('sales-card');
@@ -584,21 +490,6 @@
     isLetterAdmin: menuCtx.isLetterAdmin,
   });
   applyRoleShell(role);
-
-  // 로컬에서 로그인 상태로도 ?role= 전환 테스트 가능하게 표시
-  if (window.miuRoles.isLocalhost()) {
-    const bar = document.getElementById('demo-bar');
-    bar.hidden = false;
-    bar.querySelector('span').textContent = '로컬 역할 테스트';
-    bar.querySelectorAll('button[data-demo-role]').forEach((b) => {
-      b.classList.toggle('on', b.dataset.demoRole === role);
-      b.addEventListener('click', () => {
-        const u = new URL(window.location.href);
-        u.searchParams.set('role', b.dataset.demoRole);
-        window.location.href = u.toString();
-      });
-    });
-  }
 
   // Action Queue 조립
   const queue = [];

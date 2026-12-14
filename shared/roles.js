@@ -1,9 +1,8 @@
 /* ============================================================================
  * MIU 허브 역할 · 메뉴 단일 정의 (shared/roles.js)
  *
- * 장기 구조: profiles.job_role ('admin' | 'logistics' | 'manager' | 'store_staff')을
+ * 장기 구조: profiles.job_role ('admin' | 'logistics' | 'online' | 'manager' | 'store_staff')을
  * 최우선으로 사용하고, 컬럼이 아직 없는 환경에서는 기존 role·권한 플래그로 안전하게 폴백한다.
- * 로컬 개발(localhost / 127.0.0.1)에서만 ?role= 파라미터로 역할 프리뷰를 허용한다.
  * ============================================================================ */
 (function (global) {
   'use strict';
@@ -11,23 +10,13 @@
   const VALID_ROLES = ['admin', 'logistics', 'online', 'manager', 'store_staff'];
   const MANAGER_NAMES = ['최영훈', '황태훈', '김민지', '이강철', '김성경'];
 
-  function isLocalhost() {
-    const h = global.location && global.location.hostname;
-    return h === 'localhost' || h === '127.0.0.1';
-  }
-
   /**
    * UI 직군 판별
    * @param {object|null} profile - MIU_PROFILE
    * @param {object} flags - { storeManualRole: 'staff'|'manager'|null, isLetterAdmin: boolean }
-   * @returns {'admin'|'logistics'|'manager'|'store_staff'}
+   * @returns {'admin'|'logistics'|'online'|'manager'|'store_staff'}
    */
   function resolveRole(profile, flags) {
-    if (isLocalhost()) {
-      const qRole = new URLSearchParams(global.location.search).get('role');
-      if (VALID_ROLES.includes(qRole)) return qRole;
-    }
-
     // 1순위: 장기 DB 컬럼 profiles.job_role
     if (profile && VALID_ROLES.includes(profile.job_role)) {
       return profile.job_role;
@@ -242,7 +231,6 @@
     VALID_ROLES,
     ROLE_LABELS,
     MANAGER_NAMES,
-    isLocalhost,
     resolveRole,
     getBottomNav,
     getHomeQuickActions,

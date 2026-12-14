@@ -13,22 +13,6 @@
   // 로그인 페이지 자체는 가드 스킵
   if (publicPaths.some((p) => path.endsWith(p) || path === p)) return;
 
-  // 로컬 개발 프리뷰 전용 (?demo=1): 운영 도메인에서는 절대 동작하지 않는다.
-  const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-  if (isLocal && new URLSearchParams(window.location.search).has("demo")) {
-    const qRole = new URLSearchParams(window.location.search).get("role") || "admin";
-    window.MIU_DEMO = true;
-    window.MIU_USER = { id: "demo-user", email: "demo@marketinu.local" };
-    window.MIU_PROFILE = {
-      id: "demo-user",
-      email: "demo@marketinu.local",
-      name: qRole === "manager" ? "최영훈" : qRole === "store_staff" ? "전수지" : "황태훈",
-      role: qRole === "admin" ? "admin" : "employee",
-      job_role: qRole,
-    };
-    return;
-  }
-
   if (!window.sb) {
     console.error("[auth-guard] sb 클라이언트 없음");
     return;

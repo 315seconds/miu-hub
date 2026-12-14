@@ -1276,31 +1276,3 @@ body.miu-has-bnav { padding-bottom: calc(var(--miu-bottom-nav-h) + env(safe-area
 .miu-menu-item-main { flex: 1; min-width: 0; }
 .miu-menu-item-title { font-size: 14px; font-weight: 600; color: var(--miu-ink); }
 .miu-menu-item-desc { font-size: 12px; color: var(--miu-muted); margin-top: 1px; }
-
-/* ── Localhost-only Preview Switcher Bar ── */
-.miu-demo-bar {
-  background: #18202c;
-  color: #e2e8f0;
-  padding: 8px 14px;
-  font-size: 12px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-.miu-demo-bar button {
-  height: 28px;
-  padding: 0 10px;
-  border-radius: var(--miu-r-sm);
-  border: 1px solid #334155;
-  background: #1e293b;
-  color: #cbd5e1;
-  font: 600 12px/1 var(--miu-sans);
-  cursor: pointer;
-}
-.miu-demo-bar button.on {
-  background: var(--miu-primary);
-  border-color: var(--miu-primary);
-  color: #fff;
-}
