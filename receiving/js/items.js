@@ -580,13 +580,6 @@ function renderItemCard(item, clickable = false) {
 setTimeout(() => bi.focus(), 200);
 
 // ── 필터 검색 ─────────────────────────────────────────────────────────────────
-const FILTER_CATEGORIES = [
-  "자켓", "바람막이", "플리스", "PK셔츠", "셔츠", "스웻셔츠", "반팔티", "긴팔티", "나시티", "스웨터",
-  "하와이안셔츠", "타이다이", "원피스", "스커트", "반바지", "긴바지", "트랙팬츠", "블라우스",
-  "신발", "가방", "패션잡화", "넥타이", "벨트", "패브릭", "셋업", "모자", "C",
-  "ETC", "위탁", "민소매", "키즈",
-];
-
 // 앱 도입 전엔 'PK', 이후엔 'PK셔츠'로 입고 → 같은 카테고리로 묶어서 조회
 const CATEGORY_ALIASES = { 'PK셔츠': ['PK셔츠', 'PK'] };
 
@@ -599,9 +592,10 @@ async function loadFilterOptions() {
   const loadEl   = document.getElementById('filter-loading');
   const fieldsEl = document.getElementById('filter-fields');
   try {
-    const [itemsRes, locsRes] = await Promise.all([
+    const [itemsRes, locsRes, cats] = await Promise.all([
       sb.from('inventory_items').select('color, pattern').limit(20000),
       sb.from('locations').select('name').eq('is_active', true).order('created_at'),
+      miuLoadCategories(),   // 과거 이름(비활성 포함)도 조회 대상이라 active 로 거르지 않는다
     ]);
     if (itemsRes.error) throw itemsRes.error;
     if (locsRes.error)  throw locsRes.error;
@@ -614,7 +608,7 @@ async function loadFilterOptions() {
         sel.appendChild(o);
       });
     };
-    fill('f-category', FILTER_CATEGORIES, c => c === 'C' ? 'C(균일가)' : c);
+    fill('f-category', cats.map(c => c.name), c => c === 'C' ? 'C(균일가)' : c);
     fill('f-location', (locsRes.data || []).map(r => r.name));
     fill('f-color',    uniq('color'));
     fill('f-pattern',  uniq('pattern'));
