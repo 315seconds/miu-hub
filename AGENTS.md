@@ -9,7 +9,7 @@
 ## 1. 개요와 배포
 - 마켓인유(빈티지 의류) 물류·판매용 정적 PWA. 빌드 없음. HTML/JS + Supabase(`miu_ops` 프로젝트: Auth, Postgres RLS/RPC, Storage, Realtime). 한국어. 사용자 약 13명(관리자 7).
 - 배포: `main` push → GitHub Pages 자동 빌드(약 1분, `https://315seconds.github.io/miu-hub/`).
-- 공유 JS/CSS(`shared/*`, 각 `js/*`)를 바꿨으면 먼저 `python3 scripts/bump-cache-version.py`(모든 HTML의 로컬 js/css `?v=` 갱신, 현재 `202612140420`). HTML만 바꿨으면 불필요. 직원 폰은 새로고침/앱 재실행 필요.
+- 공유 JS/CSS(`shared/*`, 각 `js/*`)를 바꿨으면 먼저 `python3 scripts/bump-cache-version.py`(모든 HTML의 로컬 js/css `?v=` 갱신, 현재 `202612140833`). HTML만 바꿨으면 불필요. 직원 폰은 새로고침/앱 재실행 필요.
 - 로컬: `python3 scripts/dev-server.py [포트]`(127.0.0.1 전용).
 - 서버 자동화(엑셀/Dropbox 반영, 자동 승인, 레터 생성)는 **이 저장소 밖**(`../work_automation`, Oracle VM 크론). 5절.
 
@@ -119,6 +119,7 @@
   - 입고일 = 세션 `session_date`, 없으면(엑셀 일괄 반영분) `inventory_items.created_at`의 한국 날짜(운영상 검증된 값으로 취급). 매장 도착일 = 승인된 이동 중 판매 매장으로 간 마지막 이동일(`move_sessions.to_location`, 판매일 이전). 이동 기록이 없으면 "매장 이동 기록 없음".
   - 홈 "판매 레터" 타일은 본인 행이 있을 때만 뜬다(RLS). 수신자 변경은 코드 수정. 황태훈은 수신자가 아니며 `letter/status.html`의 "판매 레터" 섹션에서 열람 여부를 보고, "레터 보기"(`sales-letter/index.html?id=…&as=admin`)로 발송 내용을 읽기만 한다(`sales_letter_read_status()`·`sales_letter_admin_view()`, `is_letter_admin()` 게이트, `scripts/sales-letters-admin-20261029.sql`).
 - **매출 리포트**: 키오스크 엑셀(영수증·카드·입고 시트)을 `report/js/*`가 파싱·조인·분석 → `sales_reports`/`sales_report_items`. 현금매출은 구글시트 `현금매출` 탭을 gviz로 읽는다. 열 위치·시트명 하드코딩이라 원본 포맷이 바뀌면 파싱부터 깨진다. 저장은 비원자적(항목 delete 후 insert 실패 시 항목 유실).
+  - 해외 매출 쪼개기(2026-12-14): `analyze.js`가 `foreign_breakdown`(알리페이·위챗페이·해외 카드별 매출·건수, jsonb)을 만들어 `sales_reports.foreign_breakdown`에 저장하고 `report/view.html` "국내 vs 해외" 해외 타일에 보여 준다. 알리·위챗은 QR 결제수단이 카드발급사명 자리에 들어오는 값으로 가른다. 컬럼·RPC는 `scripts/foreign-breakdown-20261214.sql`(**먼저 적용한 뒤 푸시**: 화면 저장이 이 키를 같이 보낸다). 이전에 만든 리포트는 NULL이라 쪼개기 줄이 없다(다시 만들면 생김).
 - `longterm/scripts/update_kiosk.py`(VM 키오스크 업로드)는 `kiosk_updates`를 폴링하지만 그 테이블은 사실상 미사용(미처리 553건 방치).
 - `docs/POPUP_REPORT_ANALYSIS.md`는 팝업 매출 리포트의 옛 Streamlit 로직 분석(리포트 파이프라인 배경).
 
@@ -138,6 +139,7 @@
 - **엑셀 입고시트 ≠ DB 물건 목록(2026-11-06 전수 대조)**: 매월 새 월 파일을 만들 때 판매됐거나 관리자가 정리해도 된다고 본 물건을 입고시트에서 지워 이월해 왔고(사유 기록 없음), 허브 DB는 **시드 당시 입고시트에 있던 물건만** 기준으로 만들었다. 그래서 2025.02~2026.11 입고시트 바코드 155,139개 중 71,531개가 DB에 없다(65,559개는 엑셀 판매 시트에 판매 기록이 있어 정상, 5,972개는 판매 기록 없이 이월 때 사라진 것으로 사유 불명 — 둘 다 현재 운영에 영향 없어 **채우지 않기로 함**). 신경 쓸 것 둘: ①`sold_items`에는 있는데 `inventory_items`에 없는 바코드 4,743건(거의 전부 2026-04 판매, 판매액 약 1.36억; `category_performance`가 "(카테고리 미확인)"·행거당 소진 일수 없음으로 잡으므로 2026-04 기간 분석은 이 점을 감안) ②DB는 재고인데 엑셀 판매 시트에서는 판매된 34건(판매일 모두 2026-04-01 이전, 25건은 `7/2재고조사`; C44502·B68384·C13761은 바코드 재사용 의심이라 현장 확인 후 처리). **엑셀 입고시트에 직접 입력한 물건은 `sync_stock_items.py` 자동 실행이 2026-09 말 중단돼 DB로 들어오지 않는다**(E3415~E3426 12건이 2026-07-29 입고분이 누락돼 `scripts/add-missing-e3415-3426-20261106.sql`로 보충). 입고는 허브 화면으로만 한다.
 
 ## 7. 이력 (줄기만, 최신순)
+- 2026-12-14 매출 리포트 해외 매출을 알리페이·위챗페이·해외 카드로 쪼개 표시(위 5절 매출 리포트). 신사(0013)를 VM `monthly_report.py` `STORES`에 추가(장기 팝업, 2026-11 dry-run: 총매출 6,791,000원 = 시트·영수증 일치, 240건). **확인 못 한 것**: 신사 4~11월 저장, 쪼개기 화면의 실제 로그인 확인.
 - 2026-12-14 **퇴사 매장 직원 3명(전예진·정경환·천현수) 정리 및 로컬 역할 테스트 코드 제거**: 운영 DB에서 `scripts/remove-resigned-staff-20261214.sql` 실행(`is_store_staff()`를 전수지·신선규·이의진 3명으로 갱신하고 퇴사자 3명의 `profiles`·`auth.users` 삭제, 잔여 0건 확인). 홈·공통 모듈(`index.html`, `shared/auth-guard.js`, `shared/roles.js`, `shared/layout.css`)에 남아 있던 `localhost` 전용 역할 테스트 바(`#demo-bar`·`?demo=1`·`?role=`)를 전면 제거하고 `bump-cache-version.py` 적용.
 - 2026-12-14 **ERP 디자인·UX 전면 개편(Phase 0~4) 및 `profiles.job_role` 5개 팀 체계 도입**: ① 쿨 뉴트럴(`#f4f5f7` 바탕 + `#ffffff` 카드) + 딥네이비(`#1e3a8a`) 포인트 + 공식 파란 심볼(`shared/miu-symbol.png` 및 PWA 아이콘 3종·`move/` 아이콘 교체). ② 공통 JS 인프라 신설: `shared/fmt.js`(날짜·금액·수량·등락·상태 사전)·`shared/ui.js`(토스트·확인 모달·문서 단계 막대·하단 탭·전체 메뉴 검색)·`shared/roles.js`(5개 팀 `admin`·`logistics`·`online`·`manager`·`store_staff`). ③ 홈(`index.html`)을 26개 메뉴판에서 "오늘 처리할 것(실시간 건수·매장스탭 체크리스트 진행률)" + 어제 매출 + 5개 팀별 바로 실행 + 전체 메뉴 검색 + 하단 탭으로 개편. ④ 현장·분석 화면 통일: `receiving/` 6단계 막대 및 진행 중 세션 이어하기, `move/` 헤더·쉼표·날짜 통일, `report/` 플로팅 버튼→헤더 이동·1줄 월 탭·PC 반응형, `category-analysis/`·`purchase/`·`receiving/items.html` PC 폭 확장, 전 화면 영문 대문자 eyebrow→한글 경로 전환, 브라우저 `alert`/`confirm`/`prompt` 28건→공통 UI 교체, `dashboard/js/app.js` 차트 색 통일. ⑤ 운영 DB에 `scripts/profile-job-role-20261214.sql` 적용 + `admin/` 직원 편집 모달에 5개 팀 드롭다운 연결. `bump-cache-version.py` 적용.
 - 2026-12-09 **카테고리 세분화**(위 4.1 "카테고리 기준 테이블"): `item_categories` 테이블(운영 DB 적용; authenticated 42행 읽기·anon 거부 확인)과 이를 읽는 허브 화면·VM 스크립트로 전환. 입고부터 숄더백·백팩·캡모자·비니·버킷햇·부츠·구두·운동화·신발·머플러·스카프·넥타이·벨트·ETC를 DB에 그대로 저장하고 엑셀 H열에는 대분류로 기록. 같은 작업에서 ①온라인 입고 의류의 "온" 접두사를 DB에도 기록(그동안은 03:00 reconcile이 엑셀 값으로 덮어 맞춤) ②reconcile·수동 sync를 접은 값 비교로 ③판매 레터 대상에 신발·가방·패브릭 추가 ④`labels.js`의 `sync_stock_items.py` 주석(실제 덮어쓰기는 reconcile) 정정. VM 단위 테스트·`process_inventory.py` 모의 실행(공동물류·온라인·WWA·재처리)·허브 JS 문법 검사·로더 모의 확인. **확인 못 한 것**: 로그인한 실제 화면(입고 선택 목록·분석 "표본 적음"), 실제 입고→엑셀 기록, 03:00 reconcile의 첫 실행 결과.

@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>매출 리포트 · 마켓인유</title>
 
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612140420">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612140420">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612140833">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612140833">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 
-<script src="/miu-hub/shared/config.js?v=202612140420"></script>
+<script src="/miu-hub/shared/config.js?v=202612140833"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612140420"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612140420"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612140833"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612140833"></script>
 
 <style>
   :root {
@@ -197,6 +197,9 @@
   }
   .domfor-tile.dom .domfor-pct { color: var(--dom); }
   .domfor-tile.for .domfor-pct { color: var(--for); }
+  .domfor-split { margin-top: 10px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--miu-primary) 15%, transparent); display: grid; gap: 4px; }
+  .domfor-split-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .domfor-split-row span:first-child { color: var(--miu-muted); }
   .domfor-sub {
     font-size: 13px;
     color: var(--miu-muted);
@@ -468,6 +471,12 @@ function render(r) {
     </div>
   `;
 
+  /* 해외 결제 방식별 쪼개기(알리페이·위챗페이·해외 카드). 이 항목이 생기기 전에 만든 리포트에는 없어 건너뛴다 */
+  const splitRows = (r.foreign_breakdown || []).filter(b => b.cnt > 0);
+  const splitHTML = splitRows.length
+    ? `<div class="domfor-split">${splitRows.map(b => `<div class="domfor-split-row"><span>${esc(b.label)}</span><span>${fmtMoney(b.sales)} · ${b.cnt.toLocaleString()}건</span></div>`).join('')}</div>`
+    : '';
+
   /* ── 국내 vs 해외 ── */
   const domforHTML = `
     <div class="miu-section-head" style="padding: 24px 20px 8px;">
@@ -487,6 +496,7 @@ function render(r) {
         <div class="domfor-pct">${pct(r.foreign_share)}</div>
         <div class="domfor-sub">${fmtMoney(r.for_sales)}<br>${(r.for_cnt||0).toLocaleString()}건</div>
         <div class="domfor-aov">객단가 <span>${fmtWon(forAov)}</span></div>
+        ${splitHTML}
       </div>
     </div>
   `;

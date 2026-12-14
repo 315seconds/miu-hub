@@ -189,6 +189,15 @@ function analyzeReport({
   const for_txs = filteredTx.filter(t => isForeign(t.카드발급사명));
   const for_sales = for_txs.reduce((s, t) => s + Number(t.승인금액 || 0), 0);
   const for_cnt = for_txs.length;
+  // 해외 매출을 결제 방식별로 쪼갠다: 알리페이·위챗페이는 QR 결제수단이 카드발급사명 자리에 들어오므로 그 이름으로 가르고, 나머지는 해외 카드
+  const foreign_breakdown = ['알리페이', '위챗페이', '해외 카드'].map(label => {
+    const txs = for_txs.filter(t => {
+      const k = String(t.카드발급사명 || '');
+      const bucket = k.includes('알리페이') ? '알리페이' : k.includes('위챗페이') ? '위챗페이' : '해외 카드';
+      return bucket === label;
+    });
+    return { label, sales: Math.round(txs.reduce((s, t) => s + Number(t.승인금액 || 0), 0)), cnt: txs.length };
+  });
   const dom_sales = card_sales - for_sales;
   const dom_cnt = total_cnt - for_cnt;
   const for_share = card_sales > 0 ? for_sales / card_sales : 0;
@@ -240,6 +249,7 @@ function analyzeReport({
     for_sales: Math.round(for_sales),
     for_cnt,
     foreign_share: Number(for_share.toFixed(4)),
+    foreign_breakdown,
     peak_hour: peak_all.hour,
     peak_sales: peak_all.sales,
     top_category,
