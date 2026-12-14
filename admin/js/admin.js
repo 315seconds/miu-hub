@@ -83,7 +83,7 @@ async function toggleLocation(id, currActive) {
   loadLocations();
 }
 async function deleteLocation(id, name) {
-  if (!confirm(`'${name}' 위치를 정말 삭제하시겠어요? 과거 이동 기록은 유지됩니다.`)) return;
+  if (!await window.miuConfirm({ title: '위치 삭제', message: `'${name}' 위치를 정말 삭제하시겠어요?\n과거 이동 기록은 유지됩니다.`, confirmText: '삭제', danger: true })) return;
   const { error } = await sb.from('locations').delete().eq('id', id);
   if (error) { toast('삭제 실패: ' + error.message, 'error'); return; }
   toast('삭제됨');
@@ -106,40 +106,106 @@ $('loc-form').addEventListener('submit', e => {
 // ────────────────────────────────────────────────────────────
 // 직원 관리 (profiles 기반)
 // ────────────────────────────────────────────────────────────
+const JOB_ROLE_LABELS = {
+  '': '자동 (기존 기준)',
+  admin: '관리자',
+  logistics: '물류팀',
+  online: '온라인팀',
+  manager: '매장매니저',
+  store_staff: '매장스탭',
+};
+
 async function loadStaff() {
-  const { data, error } = await sb.from('profiles').select('id, email, name, role, is_handler').order('role', { ascending: false }).order('name');
+  const { data, error } = await sb.from('profiles').select('*').order('role', { ascending: false }).order('name');
   if (error) { toast('직원 로드 실패: ' + error.message, 'error'); return; }
   const list = $('staff-list');
   if (!data.length) { list.innerHTML = '<div class="section-hint">등록된 직원이 없어요.</div>'; return; }
-  list.innerHTML = data.map(p => `
+  list.innerHTML = data.map(p => {
+    const jr = p.job_role ? JOB_ROLE_LABELS[p.job_role] || p.job_role : '';
+    return `
     <div class="list-item">
-      <div class="name">${esc(p.name || '(이름 미설정)')}<div class="name-sub">${esc(p.email)}</div></div>
+      <div class="name">${esc(p.name || '(이름 미설정)')}<div class="name-sub">${esc(p.email)}${jr ? ` · 홈 직군: ${esc(jr)}` : ''}</div></div>
       <span class="role-badge ${p.role === 'admin' ? 'admin' : ''}">${p.role === 'admin' ? '관리자' : '일반'}</span>
       <div class="actions">
         <button data-edit="${p.id}">편집</button>
         <button class="danger" data-remove="${p.id}" data-name="${esc(p.name || p.email)}">삭제</button>
       </div>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
   list.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editStaff(b.dataset.edit, data.find(x => x.id === b.dataset.edit)));
   list.querySelectorAll('[data-remove]').forEach(b => b.onclick = () => removeStaff(b.dataset.remove, b.dataset.name));
 }
 
 async function editStaff(id, cur) {
-  const name = prompt('이름', cur.name || '');
-  if (name === null) return;
-  const role = prompt('역할 (admin / employee)', cur.role);
-  if (role === null) return;
-  if (!['admin','employee'].includes(role)) { toast('역할은 admin 또는 employee', 'error'); return; }
-  const isHandler = confirm('담당자 리스트에 표시할까요?\n(취소=제외)');
-  const { error } = await sb.from('profiles').update({ name: name.trim(), role, is_handler: isHandler }).eq('id', id);
-  if (error) { toast(error.message, 'error'); return; }
-  toast('수정됨');
-  loadStaff();
+  const hasJobRoleCol = Object.prototype.hasOwnProperty.call(cur, 'job_role');
+  const overlay = document.createElement('div');
+  overlay.className = 'miu-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.innerHTML = `
+    <div class="miu-modal">
+      <div class="miu-modal-head">
+        <div class="miu-modal-title">직원 정보 편집</div>
+        <button type="button" class="miu-icon-btn" data-close="1" aria-label="닫기"><i class="ph-bold ph-x"></i></button>
+      </div>
+      <div class="miu-modal-body">
+        <div class="miu-field">
+          <label class="miu-field-label" for="ef-name">이름</label>
+          <input class="miu-input" id="ef-name" value="${esc(cur.name || '')}">
+        </div>
+        <div class="miu-field">
+          <label class="miu-field-label" for="ef-role">시스템 권한</label>
+          <select class="miu-select" id="ef-role">
+            <option value="employee" ${cur.role === 'employee' ? 'selected' : ''}>일반 (employee)</option>
+            <option value="admin" ${cur.role === 'admin' ? 'selected' : ''}>관리자 (admin)</option>
+          </select>
+        </div>
+        ${hasJobRoleCol ? `
+        <div class="miu-field">
+          <label class="miu-field-label" for="ef-job-role">홈 화면 직군</label>
+          <select class="miu-select" id="ef-job-role">
+            ${Object.entries(JOB_ROLE_LABELS).map(([k, v]) => `<option value="${k}" ${(cur.job_role || '') === k ? 'selected' : ''}>${v}</option>`).join('')}
+          </select>
+        </div>` : ''}
+        <label class="miu-check">
+          <input type="checkbox" id="ef-handler" ${cur.is_handler ? 'checked' : ''}>
+          <span>담당자 리스트에 표시</span>
+        </label>
+      </div>
+      <div class="miu-modal-actions">
+        <button type="button" class="miu-btn miu-btn-ghost" data-close="1">취소</button>
+        <button type="button" class="miu-btn miu-btn-primary" id="ef-save">저장</button>
+      </div>
+    </div>
+  `;
+  const close = () => overlay.remove();
+  overlay.addEventListener('click', (e) => { if (e.target === overlay || e.target.closest('[data-close]')) close(); });
+  overlay.querySelector('#ef-save').addEventListener('click', async () => {
+    const patch = {
+      name: overlay.querySelector('#ef-name').value.trim(),
+      role: overlay.querySelector('#ef-role').value,
+      is_handler: overlay.querySelector('#ef-handler').checked,
+    };
+    if (hasJobRoleCol) {
+      patch.job_role = overlay.querySelector('#ef-job-role').value || null;
+    }
+    const { error } = await sb.from('profiles').update(patch).eq('id', id);
+    if (error) { toast(error.message, 'error'); return; }
+    close();
+    toast('수정됨');
+    loadStaff();
+  });
+  document.body.appendChild(overlay);
+  overlay.querySelector('#ef-name').focus();
 }
 
 async function removeStaff(id, name) {
-  alert(`직원 '${name}' 완전 삭제는 Supabase 대시보드에서 진행해주세요.\n(로그인 계정과 함께 제거되어야 해요)\n\n임시로 담당자 리스트에서만 빼려면 '편집' 후 담당자여부를 해제하세요.`);
+  await window.miuConfirm({
+    title: '직원 삭제 안내',
+    message: `직원 '${name}' 완전 삭제는 Supabase 대시보드에서 진행해주세요.\n(로그인 계정과 함께 제거되어야 해요)\n\n임시로 담당자 리스트에서만 빼려면 '편집' 후 담당자 표시를 해제하세요.`,
+    confirmText: '확인',
+    cancelText: '닫기',
+  });
 }
 
 // ────────────────────────────────────────────────────────────
@@ -174,7 +240,7 @@ async function toggleSource(id, currActive) {
   loadSources();
 }
 async function deleteSource(id, name) {
-  if (!confirm(`'${name}' 거래처를 삭제하시겠어요?`)) return;
+  if (!await window.miuConfirm({ title: '거래처 삭제', message: `'${name}' 거래처를 삭제하시겠어요?`, confirmText: '삭제', danger: true })) return;
   const { error } = await sb.from('sources').delete().eq('id', id);
   if (error) { toast('삭제 실패: ' + error.message, 'error'); return; }
   toast('삭제됨');

@@ -4,40 +4,49 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>매출 리포트 · 마켓인유</title>
+<meta name="theme-color" content="#ffffff">
 
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612061316">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612061316">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612140407">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612140407">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 
-<script src="/miu-hub/shared/config.js?v=202612061316"></script>
+<script src="/miu-hub/shared/config.js?v=202612140407"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612061316"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612061316"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612140407"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612140407"></script>
 
 <style>
-  /* ── 월별 탭 ── */
+  .report-wrap { max-width: 1040px; margin: 0 auto; }
+
+  /* ── 월별 탭 (1줄 가로 스크롤) ── */
   .month-tabs {
     display: flex;
     gap: 6px;
-    flex-wrap: wrap;
-    padding: 0 20px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0 20px 4px;
     margin-bottom: 12px;
+    -webkit-overflow-scrolling: touch;
   }
+  .month-tabs::-webkit-scrollbar { display: none; }
   .month-tab {
-    min-height: 40px;
-    padding: 0 16px;
+    flex-shrink: 0;
+    min-height: 38px;
+    padding: 0 14px;
     border-radius: var(--miu-r-pill);
     background: var(--miu-surface-card);
-    color: var(--miu-muted);
+    border: 1px solid var(--miu-hairline);
+    color: var(--miu-body);
     font-family: var(--miu-sans);
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 600;
-    border: none;
     cursor: pointer;
-    transition: background .12s, color .12s;
+    transition: background .12s, color .12s, border-color .12s;
   }
   .month-tab.active {
     background: var(--miu-primary);
+    border-color: var(--miu-primary);
     color: var(--miu-on-primary);
   }
   .month-panel { display: none; padding: 0 20px; }
@@ -49,10 +58,15 @@
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
+  @media (min-width: 820px) {
+    .month-kpi-grid { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  }
   .month-kpi-item {
     background: var(--miu-surface-card);
+    border: 1px solid var(--miu-hairline);
     border-radius: var(--miu-r-md);
-    padding: 10px 12px;
+    box-shadow: var(--miu-shadow-card);
+    padding: 12px 14px;
   }
   .month-kpi-label {
     font-size: 12px;
@@ -74,16 +88,17 @@
   /* ── 인사이트 박스 ── */
   .insight-box {
     margin: 0 20px;
-    background: var(--miu-surface-soft);
+    background: var(--miu-surface-card);
     border: 1px solid var(--miu-hairline);
     border-left: 3px solid var(--miu-primary);
     border-radius: var(--miu-r-lg);
+    box-shadow: var(--miu-shadow-card);
     padding: 14px 16px;
   }
   .insight-title {
-    font-family: var(--miu-serif);
+    font-family: var(--miu-sans);
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 700;
     color: var(--miu-ink);
     margin-bottom: 12px;
   }
@@ -92,10 +107,13 @@
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
+  @media (min-width: 820px) {
+    .insight-grid { grid-template-columns: repeat(4, 1fr); }
+  }
   .insight-item {
-    background: var(--miu-canvas);
+    background: var(--miu-surface-soft);
     border-radius: var(--miu-r-md);
-    padding: 9px 11px;
+    padding: 10px 12px;
     border: 1px solid var(--miu-hairline-soft);
   }
   .insight-label { font-size: 12px; color: var(--miu-muted); margin-bottom: 3px; }
@@ -109,15 +127,17 @@
     gap: 12px;
     padding: 11px 16px;
     background: var(--miu-surface-card);
+    border: 1px solid var(--miu-hairline);
     border-radius: var(--miu-r-md);
+    box-shadow: var(--miu-shadow-card);
     margin-bottom: 6px;
   }
   .loc-row:last-child { margin-bottom: 0; }
   .for-bar {
     display: inline-block;
-    height: 5px;
+    height: 6px;
     border-radius: 3px;
-    background: var(--miu-primary);
+    background: var(--miu-chart-main);
     flex-shrink: 0;
   }
 
@@ -130,7 +150,9 @@
   }
   .popup-card {
     background: var(--miu-surface-card);
+    border: 1px solid var(--miu-hairline);
     border-radius: var(--miu-r-lg);
+    box-shadow: var(--miu-shadow-card);
     padding: 14px 16px;
     transition: transform .12s;
   }
@@ -142,16 +164,16 @@
     margin-bottom: 8px;
   }
   .popup-card-name {
-    font-family: var(--miu-serif);
-    font-size: 17px;
-    font-weight: 500;
+    font-family: var(--miu-sans);
+    font-size: 16px;
+    font-weight: 700;
     color: var(--miu-ink);
     letter-spacing: -0.3px;
   }
   .popup-run-badge {
     padding: 2px 8px;
     border-radius: var(--miu-r-pill);
-    background: var(--miu-canvas);
+    background: var(--miu-surface-soft);
     color: var(--miu-muted);
     font-size: 12px;
     font-weight: 700;
@@ -163,9 +185,9 @@
     margin-bottom: 10px;
   }
   .popup-mini-kpi {
-    background: var(--miu-canvas);
+    background: var(--miu-surface-soft);
     border-radius: var(--miu-r-sm);
-    padding: 7px 10px;
+    padding: 8px 10px;
   }
   .popup-mini-kpi .lbl { font-size: 12px; color: var(--miu-muted); margin-bottom: 2px; }
   .popup-mini-kpi .val { font-family: var(--miu-sans); font-size: 14px; font-weight: 600; color: var(--miu-ink); font-variant-numeric: tabular-nums; }
@@ -262,17 +284,23 @@
       <i class="ph-bold ph-caret-left"></i>
     </a>
     <div class="miu-header-title">
+      <div class="miu-header-eyebrow">분석 › 매출 리포트</div>
       <h1 class="miu-header-h1">매출 리포트</h1>
+    </div>
+    <div class="miu-header-actions">
+      <a href="upload.html" class="miu-btn-sm miu-btn-primary">
+        <i class="ph-bold ph-plus"></i> 새 리포트
+      </a>
     </div>
   </header>
 
-  <div class="miu-app-body" style="padding-bottom:100px">
+  <div class="miu-app-body report-wrap" style="padding-bottom:48px">
 
     <!-- 01 성수본점 -->
-    <div class="miu-section-head" style="padding: 20px 20px 8px;">
+    <div class="miu-section-head" style="padding: 18px 20px 8px;">
       <span class="miu-section-num">01</span>
       <span class="miu-section-label">성수본점</span>
-      <span class="chip-main" style="margin-left:8px">PERMANENT</span>
+      <span class="chip-main" style="margin-left:8px">상설</span>
       <span class="miu-section-divider"></span>
     </div>
 
@@ -324,20 +352,14 @@
 
   </div>
 
-  <div class="fab">
-    <a href="upload.html" class="miu-btn miu-btn-primary">
-      <i class="ph-bold ph-plus"></i> 새 리포트
-    </a>
-  </div>
-
 <script>
 // 팝업 카드는 매장마다 색을 달리하지 않는다(색은 상태 표시에만 쓴다)
 
 const fmtWon = (n) => {
   const x = Number(n || 0);
   if (x >= 1e8) return (x / 1e8).toFixed(1) + '억';
-  if (x >= 1e4) return Math.round(x / 1e4) + '만원';
-  return x.toLocaleString() + '원';
+  if (x >= 1e4) return Math.round(x / 1e4).toLocaleString('ko-KR') + '만원';
+  return x.toLocaleString('ko-KR') + '원';
 };
 const fmtPct = (n) => (Number(n || 0) * 100).toFixed(1) + '%';
 const fmtDate = (d) => d ? d.replace(/-/g, '.') : '';
@@ -446,12 +468,12 @@ function monthPanelHTML(r) {
         <div class="month-kpi-value">${r.peak_hour != null ? r.peak_hour + '시' : '—'}</div>
       </div>
       <div class="month-kpi-item">
-        <div class="month-kpi-label">TOP 카테고리</div>
+        <div class="month-kpi-label">인기 카테고리</div>
         <div class="month-kpi-value">${r.top_category || '—'}</div>
       </div>
     </div>
-    <a class="month-detail-link miu-btn miu-btn-sm miu-btn-primary" href="view.html?id=${r.id}">
-      상세 리포트 <i class="ph-bold ph-arrow-right"></i>
+    <a class="month-detail-link miu-btn miu-btn-secondary" style="width:100%" href="view.html?id=${r.id}">
+      상세 리포트 보기 <i class="ph-bold ph-arrow-right"></i>
     </a>
   `;
 }

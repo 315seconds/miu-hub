@@ -5,710 +5,756 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MIU 허브</title>
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="/miu-hub/icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#faf9f5">
+<meta name="theme-color" content="#ffffff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="마켓인유">
 
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612061316">
-<!-- Phosphor Icons (Bold 스타일 — 살짝 두꺼운 라인) -->
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612140407">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612140407">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 
 <style>
-  /* 폰 우선: 큰 화면에서는 가운데 좁게 */
-  body { max-width: 560px; margin: 0 auto; }
-
-  /* ── 상단: 한 줄로 압축해서 작업 타일이 첫 화면에 들어오게 ── */
-  .hero { padding: 20px 20px 4px; }
-  .hero .eyebrow { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-  .hero .spike-mark { width: 12px; height: 12px; color: var(--miu-primary); }
-  .hero .brand {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    color: var(--miu-primary);
-    text-transform: uppercase;
-  }
-  .hero .title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-  .hero .title {
-    font-family: var(--miu-serif);
-    font-size: 28px;
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.8px;
-    color: var(--miu-ink);
-  }
-  .hero .date-line { font-size: 14px; color: var(--miu-muted); white-space: nowrap; }
-
-  .section { padding: 0 20px; margin-top: 24px; }
-  .section-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-  .section-head .label {
-    font-family: var(--miu-sans);
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-    color: var(--miu-ink);
-  }
-  .section-head .divider { flex: 1; height: 1px; background: var(--miu-hairline); }
-
-  /* ── 타일: 기능을 색으로 나누지 않는다. 아이콘은 테라코타 한 가지, 구분은 위치·라벨 ── */
-  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .tile {
-    background: var(--miu-surface-card);
-    border-radius: var(--miu-r-lg);
-    padding: 14px;
-    text-decoration: none;
-    color: var(--miu-ink);
+  .home-shell {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 14px 16px 24px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    transition: transform .12s, background .15s;
-    min-height: 108px;
-  }
-  .tile:active { transform: scale(0.98); background: var(--miu-surface-strong); }
-  .tile-icon {
-    width: 44px; height: 44px;
-    border-radius: var(--miu-r-md);
-    background: var(--miu-canvas);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 24px; line-height: 1;
-    color: var(--miu-primary);
-    flex-shrink: 0;
-  }
-  .tile-title {
-    font-family: var(--miu-sans);
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--miu-ink);
-    line-height: 1.35;
-    letter-spacing: -0.2px;
-    margin-top: auto;
-  }
-  .tile-desc { font-size: 13px; color: var(--miu-body); line-height: 1.5; margin-top: 2px; }
-
-  /* 매일 쓰는 핵심 두 개는 채워서 눈에 먼저 들어오게 */
-  .tile-primary { background: var(--miu-primary); color: var(--miu-on-primary); }
-  .tile-primary:active { background: var(--miu-primary-active); }
-  .tile-primary .tile-icon { background: rgba(255,255,255,0.18); color: var(--miu-on-primary); }
-  .tile-primary .tile-title { color: var(--miu-on-primary); }
-  .tile-primary .tile-desc { color: rgba(255,255,255,0.92); }
-
-  /* 넓은 타일 (가로 배치) */
-  .tile-wide {
-    grid-column: span 2;
-    flex-direction: row;
-    align-items: center;
-    min-height: 72px;
-    padding: 14px 16px;
     gap: 14px;
   }
-  .tile-wide .tile-body { flex: 1; min-width: 0; }
-  .tile-wide .tile-title { margin-top: 0; }
-  .tile-wide .tile-arrow { color: var(--miu-muted); font-size: 22px; flex-shrink: 0; }
-  #admin-section { display: none; }
-  #logistics-section { display: none; }
-  #store-manual-section { display: none; }
-
-  /* ── Footer ── */
-  .footer { padding: 32px 24px 40px; text-align: center; }
-  .footer .user { font-size: 13px; color: var(--miu-body); margin-bottom: 4px; }
-  .footer .logout {
-    background: none;
-    border: none;
-    color: var(--miu-muted);
-    font-size: 14px;
-    min-height: var(--miu-tap);
-    padding: 0 16px;
-    text-decoration: underline;
-    cursor: pointer;
-    font-family: var(--miu-sans);
+  @media (min-width: 900px) {
+    .home-shell { max-width: 1040px; padding: 20px 24px 32px; gap: 18px; }
+    .home-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 18px; align-items: start; }
   }
-  .footer .brand-tag {
-    margin-top: 12px;
-    font-family: var(--miu-serif);
+  .home-grid { display: flex; flex-direction: column; gap: 14px; }
+
+  .home-header-inner {
+    width: 100%;
+    max-width: 1040px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .home-brand-link {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+  .home-brand-symbol {
+    height: 22px;
+    width: auto;
+    display: block;
+  }
+  .home-header-sep {
+    width: 1px;
+    height: 16px;
+    background: var(--miu-hairline);
+    flex-shrink: 0;
+  }
+  .home-header-role {
     font-size: 13px;
+    font-weight: 700;
+    color: var(--miu-body-strong);
+    letter-spacing: -0.2px;
+  }
+  .home-header-date {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--miu-muted);
+    white-space: nowrap;
+    margin-left: auto;
+  }
+
+  /* ── 카드 헤더 ── */
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .card-head-title {
+    font-size: 13px;
+    font-weight: 700;
     color: var(--miu-muted);
     letter-spacing: -0.1px;
   }
-
-  /* ── 어제 매출 카드: 모든 계정에서 맨 위(구성원 모두가 전날 흐름을 같이 본다). 등락은 합계·매장 행 모두 색 + ▲▼ ── */
-  .sales-card {
-    display: block; margin: 16px 20px 0; padding: 16px 18px 14px;
-    background: var(--miu-surface-card); border-radius: var(--miu-r-lg);
-    color: var(--miu-ink); text-decoration: none;
+  .card-head-link {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--miu-primary);
+    text-decoration: none;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px 0;
   }
-  .sales-card:active { background: var(--miu-surface-strong); }
-  .sales-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--miu-muted); }
-  .sales-eyebrow { font-size: 13px; font-weight: 600; color: var(--miu-muted); }
-  .sales-total { font-family: var(--miu-sans); font-size: 30px; font-weight: 700; letter-spacing: -0.6px; margin-top: 4px; font-variant-numeric: tabular-nums; }
-  .sales-sub { font-size: 14px; color: var(--miu-body); margin-top: 4px; font-variant-numeric: tabular-nums; }
-  .sales-stores { margin-top: 12px; border-top: 1px solid var(--miu-hairline); }
-  .sales-row { display: flex; align-items: baseline; gap: 8px; padding: 10px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; }
-  .sales-row .nm { flex: 1; color: var(--miu-body-strong, var(--miu-ink)); }
-  .sales-row .amt { font-weight: 600; }
-  .sales-row .sd { width: 60px; text-align: right; }
-  .sales-vis { font-size: 13px; color: var(--miu-muted); padding-top: 4px; }
-  .sales-basis { margin-top: 8px; border-top: 1px dashed var(--miu-hairline); padding-top: 8px; }
-  .sd { font-size: 14px; font-weight: 700; }
+
+  /* ── 어제 매출 카드 ── */
+  .sales-card { text-decoration: none; color: inherit; }
+  .sales-total {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.7px;
+    line-height: 1.15;
+    color: var(--miu-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .sales-sub {
+    font-size: 13.5px;
+    color: var(--miu-body);
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .sales-stores {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--miu-hairline-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sales-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .sales-row .nm { flex: 1; color: var(--miu-body-strong); font-weight: 500; }
+  .sales-row .amt { font-weight: 600; color: var(--miu-ink); }
+  .sales-row .sd { width: 58px; text-align: right; }
+  .sales-vis { font-size: 12.5px; color: var(--miu-muted); line-height: 1.45; }
+  .sales-basis {
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--miu-hairline);
+  }
+  .sd { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .sd.up { color: var(--miu-up); }
   .sd.down { color: var(--miu-down); }
   .sd.flat { color: var(--miu-muted); }
-  /* 불러오는 동안 자리를 잡아 아래 타일이 갑자기 밀리지 않게 */
-  .sales-skel { height: 14px; margin-top: 14px; border-radius: 7px; background: var(--miu-surface-strong); }
-  .sales-skel:nth-child(2) { width: 82%; }
-  .sales-skel:nth-child(3) { width: 64%; }
 
-  /* ── 주간 레터 ── */
-  #letter-tile { display: none; position: relative; }
-  #letter-status-tile { display: none; }
-  #sales-letter-tile { display: none; position: relative; }
-  .new-badge {
-    background: var(--miu-primary); color: var(--miu-on-primary); font-size: 12px; font-weight: 700;
-    letter-spacing: 0.3px; padding: 3px 8px; border-radius: var(--miu-r-pill); margin-right: 4px;
+  /* ── 바로 실행 그리드 ── */
+  .quick-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
   }
-  .letter-modal {
-    position: fixed; inset: 0; z-index: 1000; display: none;
-    background: rgba(20,20,19,0.45); align-items: flex-end; justify-content: center;
+  @media (min-width: 900px) {
+    .quick-grid { grid-template-columns: repeat(4, 1fr); }
   }
-  .letter-modal.open { display: flex; }
-  .letter-sheet {
-    width: 100%; max-width: 560px; background: var(--miu-canvas);
-    border-radius: 20px 20px 0 0; padding: 28px 24px calc(24px + env(safe-area-inset-bottom));
+  .quick-all-btn {
+    margin-top: 10px;
+    width: 100%;
+    justify-content: space-between;
+    padding: 0 14px;
+    color: var(--miu-body-strong);
   }
-  .letter-sheet .ico {
-    width: 48px; height: 48px; border-radius: 50%; background: var(--miu-primary);
-    color: #fff; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 16px;
+
+  /* ── Footer ── */
+  .home-footer {
+    margin-top: 8px;
+    padding: 16px 8px 8px;
+    border-top: 1px solid var(--miu-hairline);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--miu-muted);
   }
-  .letter-sheet .t {
-    font-family: var(--miu-serif); font-size: 22px; font-weight: 500;
-    letter-spacing: -0.5px; line-height: 1.3; margin-bottom: 8px; word-break: keep-all;
+  .home-logout {
+    background: none;
+    border: none;
+    color: var(--miu-muted);
+    font-size: 13px;
+    font-weight: 600;
+    min-height: var(--miu-tap);
+    padding: 0 8px;
+    cursor: pointer;
+    font-family: var(--miu-sans);
   }
-  .letter-sheet .d { font-size: 14px; color: var(--miu-body); line-height: 1.55; margin-bottom: 22px; }
-  .letter-sheet .open-btn {
-    display: block; width: 100%; text-align: center; background: var(--miu-primary); color: var(--miu-on-primary);
-    border-radius: var(--miu-r-lg); padding: 15px; font-size: 15px; font-weight: 600; text-decoration: none;
-  }
-  .letter-sheet .later-btn {
-    display: block; width: 100%; background: none; border: none; color: var(--miu-muted);
-    font-size: 14px; min-height: var(--miu-tap); margin-top: 6px; cursor: pointer; font-family: var(--miu-sans);
+  .home-logout:hover { color: var(--miu-ink); }
+
+  /* ── 주간 레터 도착 모달 ── */
+  .letter-ico {
+    width: 44px; height: 44px; border-radius: var(--miu-r-md);
+    background: var(--miu-primary-tint); color: var(--miu-primary);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; margin-bottom: 12px;
   }
 </style>
 </head>
-<body>
+<body class="miu-app">
 
-<div class="hero">
-  <div class="eyebrow">
-    <svg class="spike-mark" viewBox="0 0 16 16" fill="currentColor">
-      <path d="M8 0 L9 6 L15 7 L10 9 L14 14 L8 11 L2 14 L6 9 L1 7 L7 6 Z"/>
-    </svg>
-    <span class="brand">MARKET IN U</span>
+<!-- 로컬 프리뷰 전용 역할 전환 바 (운영에서는 숨김) -->
+<div class="miu-demo-bar" id="demo-bar" hidden>
+  <span>로컬 역할 테스트</span>
+  <button type="button" data-demo-role="admin">관리자</button>
+  <button type="button" data-demo-role="logistics">물류팀</button>
+  <button type="button" data-demo-role="online">온라인팀</button>
+  <button type="button" data-demo-role="manager">매장매니저</button>
+  <button type="button" data-demo-role="store_staff">매장스탭</button>
+</div>
+
+<header class="miu-header" style="padding:8px 16px">
+  <div class="home-header-inner">
+    <a href="/miu-hub/" class="home-brand-link" aria-label="Market in U 홈">
+      <img src="/miu-hub/shared/miu-symbol.png" alt="Market in U" class="home-brand-symbol">
+    </a>
+    <span class="home-header-sep" aria-hidden="true"></span>
+    <span class="home-header-role" id="role-badge" hidden></span>
+    <span class="home-header-date" id="today-label"></span>
+    <button type="button" class="miu-icon-btn" id="open-menu-btn" aria-label="전체 메뉴 및 검색" title="전체 메뉴 · 검색">
+      <i class="ph-bold ph-magnifying-glass"></i>
+    </button>
   </div>
-  <div class="title-row">
-    <div class="title">MIU 허브</div>
-    <div class="date-line" id="today-label"></div>
+</header>
+
+<main class="home-shell">
+  <div class="home-grid">
+    <!-- 1. 오늘 처리할 것 (Action Queue) -->
+    <section class="miu-card" aria-label="오늘 처리할 것">
+      <div class="card-head">
+        <span class="card-head-title">오늘 처리할 것</span>
+        <button type="button" class="card-head-link" id="queue-all-btn">전체 메뉴 ›</button>
+      </div>
+      <div class="miu-queue" id="action-queue">
+        <div class="miu-skel" style="height:54px"></div>
+        <div class="miu-skel" style="height:54px;opacity:.75"></div>
+      </div>
+    </section>
+
+    <!-- 2. 어제 매출 요약 -->
+    <a href="/miu-hub/sold-report/" class="miu-card sales-card" id="sales-card">
+      <div class="card-head">
+        <span class="card-head-title" id="sales-eyebrow">어제 매출</span>
+        <span class="card-head-link">상세 ›</span>
+      </div>
+      <div class="sales-total" id="sales-total">—</div>
+      <div class="sales-sub" id="sales-sub"></div>
+      <div class="sales-stores" id="sales-stores">
+        <div class="miu-skel" style="width:90%"></div>
+        <div class="miu-skel" style="width:78%"></div>
+        <div class="miu-skel" style="width:65%"></div>
+      </div>
+    </a>
+  </div>
+
+  <!-- 3. 역할별 바로 실행 -->
+  <section aria-label="바로 실행">
+    <div class="card-head" style="padding:0 2px;margin-bottom:10px">
+      <span class="card-head-title">바로 실행</span>
+    </div>
+    <div class="quick-grid" id="quick-grid">
+      <div class="miu-skel" style="height:104px"></div>
+      <div class="miu-skel" style="height:104px"></div>
+      <div class="miu-skel" style="height:104px"></div>
+      <div class="miu-skel" style="height:104px"></div>
+    </div>
+    <button type="button" class="miu-btn miu-btn-secondary quick-all-btn" id="all-menu-bar-btn">
+      <span><i class="ph-bold ph-squares-four" style="margin-right:6px;vertical-align:-2px"></i>전체 기능 보기 · 검색</span>
+      <i class="ph-bold ph-caret-right" style="color:var(--miu-muted)"></i>
+    </button>
+  </section>
+
+  <!-- 4. 계정 푸터 -->
+  <footer class="home-footer">
+    <span id="user-label"></span>
+    <button type="button" class="home-logout" id="logout-btn">로그아웃</button>
+  </footer>
+</main>
+
+<!-- 주간 레터 도착 모달 -->
+<div class="miu-overlay miu-hidden" id="letter-modal" role="dialog" aria-modal="true" aria-labelledby="letter-modal-title">
+  <div class="miu-modal">
+    <div class="miu-modal-head">
+      <div class="miu-modal-title">주간 프라이싱 레터</div>
+      <button type="button" class="miu-icon-btn" id="letter-close-x" aria-label="닫기">
+        <i class="ph-bold ph-x"></i>
+      </button>
+    </div>
+    <div class="miu-modal-body">
+      <div class="letter-ico"><i class="ph-bold ph-envelope-simple"></i></div>
+      <div class="miu-title-md" id="letter-modal-title" style="margin-bottom:6px;word-break:keep-all"></div>
+      <p class="miu-body-sm">내가 프라이싱한 물건이 입고 후 얼마 만에 팔렸는지, 팀 평균과 비교해서 정리했어요.</p>
+    </div>
+    <div class="miu-modal-actions">
+      <button type="button" class="miu-btn miu-btn-ghost" id="letter-later">나중에 보기</button>
+      <a class="miu-btn miu-btn-primary" id="letter-open" href="/miu-hub/letter/">레터 열어보기</a>
+    </div>
   </div>
 </div>
 
-<!-- 어제 매출: 모든 계정에서 맨 위(현금 포함, 비교는 7일 전 같은 요일). 불러오기에 실패하면 카드를 숨긴다 -->
-<a href="sold-report/" class="sales-card" id="sales-card">
-  <div class="sales-head">
-    <span class="sales-eyebrow" id="sales-eyebrow">어제 매출</span>
-    <i class="ph-bold ph-caret-right"></i>
-  </div>
-  <div class="sales-total" id="sales-total">—</div>
-  <div class="sales-sub" id="sales-sub"></div>
-  <div class="sales-stores" id="sales-stores">
-    <div class="sales-skel"></div><div class="sales-skel"></div><div class="sales-skel"></div>
-  </div>
-</a>
-
-<!-- 섹션: 정기 작업 (매일 쓰는 것이 맨 위. 매장 직원 계정은 아래 스크립트가 매장 업무를 이 위로 올린다) -->
-<div class="section" id="sec-regular">
-  <div class="section-head">
-    <span class="label">정기 작업</span>
-    <span class="divider"></span>
-  </div>
-  <div class="tiles">
-    <a href="receiving/" class="tile tile-primary">
-      <div class="tile-icon"><i class="ph-bold ph-package"></i></div>
-      <div>
-        <div class="tile-title">신규 입고</div>
-        <div class="tile-desc">바코드 등록 · 세션 · 라벨</div>
-      </div>
-    </a>
-    <a href="move/" class="tile tile-primary">
-      <div class="tile-icon"><i class="ph-bold ph-arrows-left-right"></i></div>
-      <div>
-        <div class="tile-title">물류 이동</div>
-        <div class="tile-desc">매장간 이동 · 승인</div>
-      </div>
-    </a>
-    <a href="longterm/" class="tile">
-      <div class="tile-icon"><i class="ph-bold ph-tag"></i></div>
-      <div>
-        <div class="tile-title">장기 재고</div>
-        <div class="tile-desc">가격수정 · 이동복사</div>
-      </div>
-    </a>
-    <a href="longterm/index.html?direct=1" class="tile">
-      <div class="tile-icon"><i class="ph-bold ph-currency-krw"></i></div>
-      <div>
-        <div class="tile-title">가격 수정</div>
-        <div class="tile-desc">기준일 없이 바로 스캔</div>
-      </div>
-    </a>
-    <a href="calendar/" class="tile tile-wide">
-      <div class="tile-icon"><i class="ph-bold ph-calendar-blank"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">일정 캘린더</div>
-        <div class="tile-desc">팝업 셋업 · 철수 · 행사 · 재고조사 · 플리마켓</div>
-      </div>
-      <span class="tile-arrow">›</span>
-    </a>
-  </div>
-</div>
-
-<!-- 섹션: 조회 · 출력 -->
-<div class="section">
-  <div class="section-head">
-    <span class="label">조회 · 출력</span>
-    <span class="divider"></span>
-  </div>
-  <div class="tiles">
-    <a href="receiving/items.html" class="tile tile-wide">
-      <div class="tile-icon"><i class="ph-bold ph-magnifying-glass"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">통합 물건 조회</div>
-        <div class="tile-desc">입고 · 이동 · 판매 · 가격수정 이력</div>
-      </div>
-      <span class="tile-arrow">›</span>
-    </a>
-    <a href="receiving/reprint.html" class="tile tile-wide">
-      <div class="tile-icon"><i class="ph-bold ph-printer"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">바코드 재출력</div>
-        <div class="tile-desc">분실 · 훼손 라벨 다시 인쇄</div>
-      </div>
-      <span class="tile-arrow">›</span>
-    </a>
-    <a href="laundry/" class="tile tile-wide">
-      <div class="tile-icon"><i class="ph-bold ph-washing-machine"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">세탁실 현황</div>
-        <div class="tile-desc">세탁 · 수선 나간 옷 · 완료 처리</div>
-      </div>
-      <span class="tile-arrow">›</span>
-    </a>
-    <a href="joint-sheet/" class="tile tile-wide">
-      <div class="tile-icon"><i class="ph-bold ph-file-xls"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">공동판매 엑셀</div>
-        <div class="tile-desc">이번 달 파일 받기 · 집에서도</div>
-      </div>
-      <span class="tile-arrow">›</span>
-    </a>
-  </div>
-</div>
-
-<!-- 섹션: 분석 도구 -->
-<div class="section">
-  <div class="section-head">
-    <span class="label">분석 도구</span>
-    <span class="divider"></span>
-  </div>
-  <div class="tiles">
-    <a href="dashboard/" class="tile tile-wide">
-      <div class="tile-icon"><i class="ph-bold ph-chart-bar"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">매장 현황판</div>
-        <div class="tile-desc">재고 · 나이 분포 · 월매출</div>
-      </div>
-      <span class="tile-arrow">›</span>
-    </a>
-    <a href="sold-report/" class="tile tile-wide">
-      <div class="tile-icon"><i class="ph-bold ph-flame"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">판매 리포트</div>
-        <div class="tile-desc">지점별 · 빠른판매</div>
-      </div>
-      <span class="tile-arrow">›</span>
-    </a>
-    <a href="report/" class="tile tile-wide">
-      <div class="tile-icon"><i class="ph-bold ph-chart-line-up"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">매출 리포트</div>
-        <div class="tile-desc">월별 · 팝업 아카이브</div>
-      </div>
-      <span class="tile-arrow">›</span>
-    </a>
-    <a href="purchase/" class="tile tile-wide">
-      <div class="tile-icon"><i class="ph-bold ph-coins"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">사입 통계</div>
-        <div class="tile-desc">차시별 회수율 · 출처별 판매</div>
-      </div>
-      <span class="tile-arrow">›</span>
-    </a>
-    <a href="correction/" class="tile tile-wide">
-      <div class="tile-icon"><i class="ph-bold ph-pencil-simple-line"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">정정 · 이력</div>
-        <div class="tile-desc">판매 정정 · 제외 · 이력</div>
-      </div>
-      <span class="tile-arrow">›</span>
-    </a>
-    <a href="letter/" class="tile tile-wide" id="letter-tile">
-      <div class="tile-icon"><i class="ph-bold ph-envelope-simple"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">주간 레터</div>
-        <div class="tile-desc">내 프라이싱 · 판매 속도</div>
-      </div>
-      <span id="letter-new" class="new-badge" hidden>NEW</span>
-      <span class="tile-arrow">›</span>
-    </a>
-    <a href="sales-letter/" class="tile tile-wide" id="sales-letter-tile">
-      <div class="tile-icon"><i class="ph-bold ph-receipt"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">판매 레터</div>
-        <div class="tile-desc">지난 영업일 판매 · 입고 후 소요 일수</div>
-      </div>
-      <span id="sales-letter-new" class="new-badge" hidden>NEW</span>
-      <span class="tile-arrow">›</span>
-    </a>
-    <a href="letter/status.html" class="tile tile-wide" id="letter-status-tile">
-      <div class="tile-icon"><i class="ph-bold ph-envelope-open"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">레터 열람 현황</div>
-        <div class="tile-desc">직원별 주간 레터 열람 여부</div>
-      </div>
-      <span class="tile-arrow">›</span>
-    </a>
-  </div>
-</div>
-
-<!-- 섹션: 비정기 작업 -->
-<div class="section">
-  <div class="section-head">
-    <span class="label">비정기 작업</span>
-    <span class="divider"></span>
-  </div>
-  <div class="tiles">
-    <a href="item-scanner/" class="tile tile-wide">
-      <div class="tile-icon"><i class="ph-bold ph-camera"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">브랜드 · 사진</div>
-        <div class="tile-desc">현장 입력 (임시)</div>
-      </div>
-      <span class="tile-arrow">›</span>
-    </a>
-    <a href="stocktake/" class="tile tile-wide">
-      <div class="tile-icon"><i class="ph-bold ph-clipboard-text"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">재고 조사</div>
-        <div class="tile-desc">행거별 스캔 · 결과 처리</div>
-      </div>
-      <span class="tile-arrow">›</span>
-    </a>
-  </div>
-</div>
-
-<!-- 섹션: 관리 (admin only) -->
-<div class="section" id="admin-section">
-  <div class="section-head">
-    <span class="label">관리</span>
-    <span class="divider"></span>
-  </div>
-  <div class="tiles">
-    <a href="admin/" class="tile tile-wide">
-      <div class="tile-icon"><i class="ph-bold ph-gear-six"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">통합 관리</div>
-        <div class="tile-desc">매장 · 직원 · 거래처</div>
-      </div>
-      <span class="tile-arrow">›</span>
-    </a>
-    <a href="lost-tag/" class="tile tile-wide">
-      <div class="tile-icon"><i class="ph-bold ph-tag"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">택분실 처리</div>
-        <div class="tile-desc">매장 등록 건 수령 · 바코드 매칭</div>
-      </div>
-      <span id="lost-tag-count" class="new-badge" hidden></span>
-      <span class="tile-arrow">›</span>
-    </a>
-  </div>
-</div>
-
-<!-- 섹션: 매장 매니저 (최영훈 · 황태훈 · 김민지 · 이강철 · 김성경 전용) -->
-<div class="section" id="logistics-section">
-  <div class="section-head">
-    <span class="label">매장 매니저</span>
-    <span class="divider"></span>
-  </div>
-  <div class="tiles">
-    <a href="logistics-request/" class="tile tile-wide">
-      <div class="tile-icon"><i class="ph-bold ph-truck"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">물류요청 판매 집계</div>
-        <div class="tile-desc">기간 · 매장별 카테고리 판매수량 엑셀</div>
-      </div>
-      <span class="tile-arrow">›</span>
-    </a>
-    <a href="category-analysis/" class="tile tile-wide">
-      <div class="tile-icon"><i class="ph-bold ph-chart-bar-horizontal"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">카테고리 판매 분석</div>
-        <div class="tile-desc">행거당 판매액 · 재고 · 매장 비교</div>
-      </div>
-      <span class="tile-arrow">›</span>
-    </a>
-  </div>
-</div>
-
-<!-- 섹션: 매장 업무 (매장직원 3명 + 관리자, 서버가 강제) -->
-<div class="section" id="store-manual-section">
-  <div class="section-head">
-    <span class="label">매장 업무</span>
-    <span class="divider"></span>
-  </div>
-  <div class="tiles">
-    <a href="manual/" class="tile tile-wide">
-      <div class="tile-icon"><i class="ph-bold ph-list-checks"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">업무 매뉴얼 · 체크리스트</div>
-        <div class="tile-desc">오늘 체크 · 특이사항 메모 · 상황별 대처</div>
-      </div>
-      <span class="tile-arrow">›</span>
-    </a>
-    <a href="manual/admin.html" class="tile tile-wide" id="store-manual-admin-tile" style="display:none">
-      <div class="tile-icon"><i class="ph-bold ph-clipboard-text"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">체크리스트 현황</div>
-        <div class="tile-desc">날짜별 체크 · 메모 확인 · 매뉴얼 편집</div>
-      </div>
-      <span class="tile-arrow">›</span>
-    </a>
-  </div>
-</div>
-
-<!-- 섹션: 사무 업무 (로그인 직원 전체 읽기, 편집은 관리자) -->
-<div class="section" id="office-section">
-  <div class="section-head">
-    <span class="label">사무 업무</span>
-    <span class="divider"></span>
-  </div>
-  <div class="tiles">
-    <a href="office/" class="tile tile-wide">
-      <div class="tile-icon"><i class="ph-bold ph-book-open-text"></i></div>
-      <div class="tile-body">
-        <div class="tile-title">사무 업무 가이드</div>
-        <div class="tile-desc">택 · 시트지 주문, 포스터 출력 등 단계별 방법</div>
-      </div>
-      <span class="tile-arrow">›</span>
-    </a>
-  </div>
-</div>
-
-<div class="footer">
-  <div class="user" id="user-label"></div>
-  <button class="logout" id="logout-btn">로그아웃</button>
-  <div class="brand-tag">— MIU 허브 —</div>
-</div>
-
-<!-- 주간 레터 도착 팝업 -->
-<div class="letter-modal" id="letter-modal" role="dialog" aria-modal="true" aria-labelledby="letter-modal-title">
-  <div class="letter-sheet">
-    <div class="ico"><i class="ph-bold ph-envelope-simple"></i></div>
-    <div class="t" id="letter-modal-title"></div>
-    <div class="d">내가 프라이싱한 물건이 입고 후 얼마 만에 팔렸는지, 팀 평균과 비교해서 정리했어요.</div>
-    <a class="open-btn" id="letter-open" href="letter/">레터 열어보기</a>
-    <button class="later-btn" id="letter-later" type="button">나중에 볼게요</button>
-  </div>
-</div>
-
-<script src="/miu-hub/shared/config.js?v=202612061316"></script>
+<script src="/miu-hub/shared/config.js?v=202612140407"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612061316"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612061316"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612140407"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612140407"></script>
+<script src="/miu-hub/shared/fmt.js?v=202612140407"></script>
+<script src="/miu-hub/shared/ui.js?v=202612140407"></script>
+<script src="/miu-hub/shared/roles.js?v=202612140407"></script>
 
 <script>
-const days = ['일','월','화','수','목','금','토'];
-const d = new Date();
-document.getElementById('today-label').textContent =
-  `${d.getMonth()+1}월 ${d.getDate()}일 ${days[d.getDay()]}요일`;
+(async function initHome() {
+  const { esc, date, dateShort, won, num, deltaHtml } = window.miuFmt;
 
-// 어제 매출 카드(RPC home_sales_summary: 현금 포함, 7일 전 같은 요일 대비). 실패하면 카드를 숨긴 채 둔다.
-(async function showYesterdaySales() {
-  const card = document.getElementById('sales-card');
-  try {
-    const { data, error } = await window.sb.rpc('home_sales_summary');
-    if (error || !data) { card.style.display = 'none'; return; }
-    const won = (n) => n.toLocaleString('ko-KR') + '원';
-    const escH = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const delta = (cur, prev) => {
-      if (!(prev > 0)) return '<span class="sd flat">—</span>';
-      const p = Math.round(((cur - prev) / prev) * 100);
-      return `<span class="sd ${p > 0 ? 'up' : p < 0 ? 'down' : 'flat'}">${p > 0 ? '▲' : p < 0 ? '▼' : ''}${Math.abs(p)}%</span>`;
-    };
-    if (!data.length) {
-      document.getElementById('sales-eyebrow').textContent = '어제 매출';
-      document.getElementById('sales-total').textContent = '집계 전';
-      document.getElementById('sales-sub').textContent = '어제 판매 데이터가 아직 들어오지 않았어요.';
-      document.getElementById('sales-stores').innerHTML = '';
+  // 오늘 날짜 표시 (표준 표기: "12월 14일 (월)")
+  document.getElementById('today-label').textContent = date(new Date());
+
+  // 프로필 로드 대기
+  for (let i = 0; i < 40 && window.MIU_PROFILE === undefined; i++) {
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  const profile = window.MIU_PROFILE || null;
+
+  if (window.MIU_USER) {
+    const nm = profile?.name ? `${profile.name} · ` : '';
+    document.getElementById('user-label').textContent = `${nm}${window.MIU_USER.email}`;
+  }
+
+  // 메뉴 컨텍스트 (권한 + 배지)
+  const menuCtx = {
+    role: 'logistics',
+    rawRole: profile?.role || 'employee',
+    canLogistics: false,
+    storeManualRole: null,
+    isLetterAdmin: false,
+    hasWeeklyLetter: false,
+    unreadWeeklyLetter: false,
+    hasSalesLetter: false,
+    unreadSalesLetter: false,
+    lostTagBadge: '',
+    lostTagLate: false,
+  };
+
+  function openAllMenu() {
+    window.miuOpenMenuSheet(window.miuRoles.getMenuGroups(menuCtx));
+  }
+  document.getElementById('open-menu-btn').addEventListener('click', openAllMenu);
+  document.getElementById('queue-all-btn').addEventListener('click', openAllMenu);
+  document.getElementById('all-menu-bar-btn').addEventListener('click', openAllMenu);
+
+  // 로그아웃 (공통 모달 사용)
+  document.getElementById('logout-btn').addEventListener('click', async () => {
+    const ok = await window.miuConfirm({
+      title: '로그아웃',
+      message: '현재 계정에서 로그아웃하시겠습니까?',
+      confirmText: '로그아웃',
+      cancelText: '취소',
+    });
+    if (!ok) return;
+    if (window.MIU_DEMO) {
+      window.miuToast('로컬 프리뷰 모드에서는 로그아웃하지 않습니다.', 'warn');
       return;
     }
-    const [y, m, dd] = data[0].sale_date.split('-');
-    const dw = days[new Date(data[0].sale_date + 'T00:00:00Z').getUTCDay()];
-    const sum = (k) => data.reduce((s, r) => s + Number(r[k]), 0);
-    const sales = sum('sales'), prev = sum('prev_sales'), items = sum('items');
-    // 최근 3일 판매가 없는 매장(철수 등, active=false)은 목록에서만 빼고 지난주 매출은 합계 비교에 포함한다. 포함된 사실은 합계 줄 아래에 밝힌다.
-    const gone = data.filter((r) => !r.active && Number(r.prev_sales) > 0);
-    const goneNote = gone.length
-      ? `<div class="sales-vis">지난주 매출에 ${gone.map((r) => `${escH(r.store)} ${won(Number(r.prev_sales))}`).join(' · ')} 포함</div>`
-      : '';
-    document.getElementById('sales-eyebrow').textContent = `어제 ${+m}/${+dd}(${dw}) 매출 · 현금 포함`;
-    document.getElementById('sales-total').textContent = won(sales);
-    document.getElementById('sales-sub').innerHTML = (prev > 0
-      ? `지난주 ${dw}요일 대비 ${delta(sales, prev)} (${sales - prev >= 0 ? '+' : '-'}${won(Math.abs(sales - prev))}) · ${items}벌`
-      : `${items}벌`) + goneNote;
-    // 성수 본점 줄 아래: 방문객 · 구매 전환율(RPC home_store_conversion). 실패하거나 어제 방문객이 없으면 줄을 만들지 않는다.
-    let cv = null;
-    try { const r = await window.sb.rpc('home_store_conversion'); if (!r.error && r.data && r.data[0]) cv = r.data[0]; } catch (e) { /* 줄만 생략 */ }
-    const pct = (a, b) => (b > 0 ? (a / b * 100).toFixed(1) + '%' : '—');
-    let basis = '';
-    const convLine = (r) => {
-      if (r.store !== '성수' || !cv) return '';
-      basis = cv.cash_included ? '카드·QR·현금' : '카드·QR';
-      let html = '';
-      if (cv.visitors != null) {
-        const day = cv.purchases != null ? `구매 ${cv.purchases}건 · 전환율 ${pct(cv.purchases, cv.visitors)}` : '구매 건수 집계 전';
-        const week = cv.week_visitors > 0 ? ` (7일 ${pct(cv.week_purchases, cv.week_visitors)})` : '';
-        html += `<div class="sales-vis">방문객 ${cv.visitors}명 · ${day}${week}</div>`;
-      }
-      // 국내/해외: 카드·QR 순매출은 카드 발급사명으로, 현금(시트 손님 표시가 있는 날부터)은 국적 표시로 나눈 값. 어제 값이 없으면 줄을 만들지 않는다.
-      if (cv.foreign_net != null && cv.domestic_net != null && Number(cv.foreign_net) + Number(cv.domestic_net) > 0) {
-        const share = (f, dm) => Math.round((Number(f) / (Number(f) + Number(dm))) * 100);
-        const fs = share(cv.foreign_net, cv.domestic_net);
-        const wk = Number(cv.week_foreign_net) + Number(cv.week_domestic_net) > 0 ? ` (7일 해외 ${share(cv.week_foreign_net, cv.week_domestic_net)}%)` : '';
-        html += `<div class="sales-vis">해외 결제 ${fs}% · 국내 ${100 - fs}%${wk}</div>`;
-      }
-      return html;
+    await window.sb.auth.signOut();
+    window.location.replace('/miu-hub/login.html');
+  });
+
+  function renderQuickGrid(role) {
+    const cards = window.miuRoles.getHomeQuickActions(role);
+    document.getElementById('quick-grid').innerHTML = cards.map((c) => `
+      <a href="${esc(c.href)}" class="miu-tile ${c.primary ? 'miu-tile-primary' : ''}">
+        <div class="miu-tile-icon"><i class="ph-bold ${esc(c.icon)}"></i></div>
+        <div>
+          <div class="miu-tile-title">${esc(c.title)}</div>
+          <div class="miu-tile-desc">${esc(c.desc)}</div>
+        </div>
+      </a>
+    `).join('');
+  }
+
+  function renderQueue(items) {
+    const el = document.getElementById('action-queue');
+    if (!items.length) {
+      el.innerHTML = `
+        <div class="miu-queue-item" style="cursor:default">
+          <div class="miu-queue-ico" style="color:var(--miu-success)"><i class="ph-bold ph-check-circle"></i></div>
+          <div class="miu-queue-main">
+            <div class="miu-queue-title">오늘 밀린 처리 건이 없습니다</div>
+            <div class="miu-queue-sub">아래 바로 실행이나 전체 메뉴에서 작업을 시작하세요.</div>
+          </div>
+          <span class="miu-chip success">정상</span>
+        </div>`;
+      return;
+    }
+    el.innerHTML = items.map((q) => `
+      <a href="${esc(q.href)}" class="miu-queue-item">
+        <div class="miu-queue-ico"><i class="ph-bold ${esc(q.icon)}"></i></div>
+        <div class="miu-queue-main">
+          <div class="miu-queue-title">${esc(q.title)}</div>
+          <div class="miu-queue-sub">${esc(q.sub)}</div>
+        </div>
+        <span class="miu-chip ${esc(q.badgeCls || 'warn')}">${esc(q.badge)}</span>
+      </a>
+    `).join('');
+  }
+
+  function applyRoleShell(role) {
+    menuCtx.role = role;
+    const rb = document.getElementById('role-badge');
+    rb.textContent = window.miuRoles.ROLE_LABELS[role] || role;
+    rb.hidden = false;
+    renderQuickGrid(role);
+    window.miuRenderBottomNav(window.miuRoles.getBottomNav(role), 'home', openAllMenu);
+  }
+
+  // ── 로컬 프리뷰 모드 (?demo=1) ────────────────────────────────────────────
+  if (window.MIU_DEMO) {
+    const bar = document.getElementById('demo-bar');
+    bar.hidden = false;
+
+    const demoSales = [
+      { store: '성수', sales: 3124000, prev: 2519000, active: true },
+      { store: '홍대입구', sales: 2189200, prev: 1972000, active: true },
+      { store: '신사', sales: 1310000, prev: 1394000, active: true },
+      { store: '상수', sales: 835000, prev: 766000, active: true },
+    ];
+    const totalSales = demoSales.reduce((s, r) => s + r.sales, 0);
+    const totalPrev = demoSales.reduce((s, r) => s + r.prev, 0);
+    document.getElementById('sales-eyebrow').textContent = '어제 12/13(일) 매출 · 현금 포함';
+    document.getElementById('sales-total').textContent = won(totalSales);
+    document.getElementById('sales-sub').innerHTML =
+      `지난주 일요일 대비 ${deltaHtml(totalSales, totalPrev)} (+${won(totalSales - totalPrev)}) · 214벌`;
+    document.getElementById('sales-stores').innerHTML = demoSales.map((r) => `
+      <div class="sales-row">
+        <span class="nm">${esc(r.store)}</span>
+        <span class="amt">${won(r.sales)}</span>
+        ${deltaHtml(r.sales, r.prev)}
+      </div>
+      ${r.store === '성수' ? '<div class="sales-vis">방문객 312명 · 구매 86건 · 전환율 27.6% (7일 25.1%)</div>' : ''}
+    `).join('');
+
+    const demoQueues = {
+      admin: [
+        { icon: 'ph-check-circle', title: '입고 승인 대기', sub: '공동물류 2세션 검토 필요', badge: '2건', badgeCls: 'warn', href: '/miu-hub/receiving/approve.html' },
+        { icon: 'ph-tag', title: '택분실 처리 대기', sub: '7일 초과 1건 포함 · 수령 및 매칭', badge: '대기 3', badgeCls: 'danger', href: '/miu-hub/lost-tag/' },
+        { icon: 'ph-washing-machine', title: '세탁실 7일 초과', sub: '완료 확인 및 라벨 재출력 필요', badge: '4벌', badgeCls: 'warn', href: '/miu-hub/laundry/' },
+      ],
+      logistics: [
+        { icon: 'ph-play-circle', title: '진행 중인 입고 이어하기', sub: '공동물류 세션 · 행거 등록 중', badge: '이어하기', badgeCls: 'success', href: '/miu-hub/receiving/session-list.html' },
+        { icon: 'ph-check-circle', title: '입고 승인 대기', sub: '승인 후 바코드 라벨 일괄출력', badge: '2건', badgeCls: 'warn', href: '/miu-hub/receiving/approve.html' },
+        { icon: 'ph-washing-machine', title: '세탁실 7일 초과', sub: '돌아온 옷 완료 처리', badge: '4벌', badgeCls: 'warn', href: '/miu-hub/laundry/' },
+      ],
+      online: [
+        { icon: 'ph-play-circle', title: '진행 중인 온라인 입고 이어하기', sub: '온라인 세션 · 행거 등록 중', badge: '이어하기', badgeCls: 'success', href: '/miu-hub/receiving/session-list.html' },
+        { icon: 'ph-check-circle', title: '입고 승인 대기', sub: '승인 후 U 바코드 라벨 출력', badge: '1건', badgeCls: 'warn', href: '/miu-hub/receiving/approve.html' },
+      ],
+      manager: [
+        { icon: 'ph-chart-bar-horizontal', title: '카테고리 판매 분석', sub: '행거당 판매액 · 재고 소진 확인', badge: '바로가기', badgeCls: 'muted', href: '/miu-hub/category-analysis/' },
+        { icon: 'ph-truck', title: '물류요청 판매 집계', sub: '기간·매장별 카테고리 수량 엑셀', badge: '엑셀', badgeCls: 'muted', href: '/miu-hub/logistics-request/' },
+      ],
+      store_staff: [
+        { icon: 'ph-list-checks', title: '오늘 매장 체크리스트', sub: '성수 · 오픈 완료, 마감 3개 남음', badge: '5 / 8', badgeCls: 'warn', href: '/miu-hub/manual/' },
+        { icon: 'ph-book-open-text', title: '업무 매뉴얼 검색', sub: '키오스크 · 환불 · 택분실 안내', badge: '열기', badgeCls: 'muted', href: '/miu-hub/manual/' },
+      ],
     };
-    document.getElementById('sales-stores').innerHTML = data.filter((r) => r.active).map((r) =>
-      `<div class="sales-row"><span class="nm">${escH(r.store)}</span><span class="amt">${won(Number(r.sales))}</span>${delta(Number(r.sales), Number(r.prev_sales))}</div>${convLine(r)}`).join('')
-      + (basis ? `<div class="sales-vis sales-basis">위 방문객·전환율·해외 비중은 ${basis} 기준</div>` : '');
-  } catch (e) { console.error('[home] 어제 매출 카드 실패:', e); card.style.display = 'none'; }
-})();
 
-if (window.MIU_USER) {
-  document.getElementById('user-label').textContent = window.MIU_USER.email;
-}
+    function setDemoRole(r) {
+      menuCtx.canLogistics = r === 'admin' || r === 'manager';
+      menuCtx.storeManualRole = r === 'store_staff' ? 'staff' : r === 'admin' ? 'manager' : null;
+      menuCtx.isLetterAdmin = r === 'admin';
+      menuCtx.hasWeeklyLetter = r !== 'store_staff';
+      menuCtx.unreadWeeklyLetter = r === 'admin';
+      menuCtx.lostTagBadge = r === 'admin' ? '7일 초과 1 · 대기 3' : '';
+      menuCtx.lostTagLate = r === 'admin';
+      applyRoleShell(r);
+      renderQueue(demoQueues[r] || []);
+      bar.querySelectorAll('button[data-demo-role]').forEach((b) => b.classList.toggle('on', b.dataset.demoRole === r));
+    }
 
-// admin role이면 관리 섹션 노출 (auth-guard가 profiles 비동기 로드하므로 폴링)
-(async function showAdminIfEligible() {
-  for (let i = 0; i < 30; i++) {
-    if (window.MIU_PROFILE !== undefined) break;
-    await new Promise(r => setTimeout(r, 100));
+    bar.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-demo-role]');
+      if (!btn) return;
+      const r = btn.dataset.demoRole;
+      const u = new URL(window.location.href);
+      u.searchParams.set('role', r);
+      window.history.replaceState(null, '', u.toString());
+      setDemoRole(r);
+    });
+
+    const initialRole = window.miuRoles.resolveRole(profile, {});
+    setDemoRole(initialRole);
+    return;
   }
-  if (window.MIU_PROFILE?.role === 'admin') {
-    document.getElementById('admin-section').style.display = 'block';
+
+  // ── 운영/실데이터 모드 ─────────────────────────────────────────────────────
+  // 1) 어제 매출 카드 (기존 RPC 그대로 사용)
+  (async function loadYesterdaySales() {
+    const card = document.getElementById('sales-card');
+    try {
+      const { data, error } = await window.sb.rpc('home_sales_summary');
+      if (error || !data) { card.style.display = 'none'; return; }
+      if (!data.length) {
+        document.getElementById('sales-eyebrow').textContent = '어제 매출';
+        document.getElementById('sales-total').textContent = '집계 전';
+        document.getElementById('sales-sub').textContent = '어제 판매 데이터가 아직 들어오지 않았어요.';
+        document.getElementById('sales-stores').innerHTML = '';
+        return;
+      }
+      const dLabel = dateShort(data[0].sale_date);
+      const dw = ['일','월','화','수','목','금','토'][new Date(data[0].sale_date + 'T00:00:00Z').getUTCDay()];
+      const sum = (k) => data.reduce((s, r) => s + Number(r[k]), 0);
+      const sales = sum('sales'), prev = sum('prev_sales'), items = sum('items');
+      const gone = data.filter((r) => !r.active && Number(r.prev_sales) > 0);
+      const goneNote = gone.length
+        ? `<div class="sales-vis">지난주 매출에 ${gone.map((r) => `${esc(r.store)} ${won(Number(r.prev_sales))}`).join(' · ')} 포함</div>`
+        : '';
+
+      document.getElementById('sales-eyebrow').textContent = `어제 ${dLabel} 매출 · 현금 포함`;
+      document.getElementById('sales-total').textContent = won(sales);
+      document.getElementById('sales-sub').innerHTML = (prev > 0
+        ? `지난주 ${dw}요일 대비 ${deltaHtml(sales, prev)} (${sales - prev >= 0 ? '+' : '-'}${won(Math.abs(sales - prev))}) · ${num(items)}벌`
+        : `${num(items)}벌`) + goneNote;
+
+      let cv = null;
+      try {
+        const r = await window.sb.rpc('home_store_conversion');
+        if (!r.error && r.data && r.data[0]) cv = r.data[0];
+      } catch (_) {}
+
+      const pct = (a, b) => (b > 0 ? (a / b * 100).toFixed(1) + '%' : '—');
+      let basis = '';
+      const convLine = (r) => {
+        if (r.store !== '성수' || !cv) return '';
+        basis = cv.cash_included ? '카드·QR·현금' : '카드·QR';
+        let html = '';
+        if (cv.visitors != null) {
+          const day = cv.purchases != null ? `구매 ${num(cv.purchases)}건 · 전환율 ${pct(cv.purchases, cv.visitors)}` : '구매 건수 집계 전';
+          const week = cv.week_visitors > 0 ? ` (7일 ${pct(cv.week_purchases, cv.week_visitors)})` : '';
+          html += `<div class="sales-vis">방문객 ${num(cv.visitors)}명 · ${day}${week}</div>`;
+        }
+        if (cv.foreign_net != null && cv.domestic_net != null && Number(cv.foreign_net) + Number(cv.domestic_net) > 0) {
+          const share = (f, dm) => Math.round((Number(f) / (Number(f) + Number(dm))) * 100);
+          const fs = share(cv.foreign_net, cv.domestic_net);
+          const wk = Number(cv.week_foreign_net) + Number(cv.week_domestic_net) > 0
+            ? ` (7일 해외 ${share(cv.week_foreign_net, cv.week_domestic_net)}%)` : '';
+          html += `<div class="sales-vis">해외 결제 ${fs}% · 국내 ${100 - fs}%${wk}</div>`;
+        }
+        return html;
+      };
+
+      document.getElementById('sales-stores').innerHTML =
+        data.filter((r) => r.active).map((r) =>
+          `<div class="sales-row"><span class="nm">${esc(r.store)}</span><span class="amt">${won(Number(r.sales))}</span>${deltaHtml(Number(r.sales), Number(r.prev_sales))}</div>${convLine(r)}`
+        ).join('') +
+        (basis ? `<div class="sales-vis sales-basis">위 방문객·전환율·해외 비중은 ${basis} 기준</div>` : '');
+    } catch (e) {
+      console.error('[home] 어제 매출 카드 실패:', e);
+      card.style.display = 'none';
+    }
+  })();
+
+  // 2) 권한·레터·할 일 병렬 조회
+  const [
+    manualRoleRes,
+    letterAdminRes,
+    weeklyLetterRes,
+    salesLetterRes,
+    pendingRecvRes,
+    openRecvRes,
+    lostTagRes,
+    laundryRes,
+  ] = await Promise.allSettled([
+    window.sb.rpc('store_manual_role'),
+    window.sb.rpc('is_letter_admin'),
+    window.sb.from('weekly_letters').select('id,subject_name,week_start,read_at').order('week_start', { ascending: false }),
+    window.sb.from('sales_letters').select('id,read_at').limit(60),
+    window.sb.from('inventory_sessions').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+    window.sb.from('inventory_sessions').select('id,session_date,location').in('status', ['open', 'draft']).order('session_date', { ascending: false }).limit(3),
+    profile?.role === 'admin'
+      ? window.sb.from('lost_tag_items').select('reported_at').in('status', ['registered', 'received'])
+      : Promise.resolve({ data: null }),
+    window.sb.rpc('laundry_list'),
+  ]);
+
+  menuCtx.storeManualRole = manualRoleRes.status === 'fulfilled' ? manualRoleRes.value.data : null;
+  menuCtx.isLetterAdmin = letterAdminRes.status === 'fulfilled' && letterAdminRes.value.data === true;
+  menuCtx.canLogistics = window.miuRoles.MANAGER_NAMES.includes(profile?.name);
+
+  const role = window.miuRoles.resolveRole(profile, {
+    storeManualRole: menuCtx.storeManualRole,
+    isLetterAdmin: menuCtx.isLetterAdmin,
+  });
+  applyRoleShell(role);
+
+  // 로컬에서 로그인 상태로도 ?role= 전환 테스트 가능하게 표시
+  if (window.miuRoles.isLocalhost()) {
+    const bar = document.getElementById('demo-bar');
+    bar.hidden = false;
+    bar.querySelector('span').textContent = '로컬 역할 테스트';
+    bar.querySelectorAll('button[data-demo-role]').forEach((b) => {
+      b.classList.toggle('on', b.dataset.demoRole === role);
+      b.addEventListener('click', () => {
+        const u = new URL(window.location.href);
+        u.searchParams.set('role', b.dataset.demoRole);
+        window.location.href = u.toString();
+      });
+    });
   }
-  if (window.MIU_PROFILE?.role === 'admin') {
-    // 택분실 처리 대기 건수(7일 넘은 건이 있으면 그 수를 강조). 실패하면 숫자만 안 보인다.
-    const { data } = await window.sb.from('lost_tag_items').select('reported_at').in('status', ['registered', 'received']);
-    if (data && data.length) {
-      const late = data.filter((r) => Date.now() - new Date(r.reported_at).getTime() > 7 * 86400000).length;
-      const el = document.getElementById('lost-tag-count');
-      el.textContent = late ? `7일 초과 ${late} · 대기 ${data.length}` : `대기 ${data.length}`;
-      el.hidden = false;
+
+  // Action Queue 조립
+  const queue = [];
+
+  if (role === 'store_staff') {
+    let badge = '열기', badgeCls = 'warn', sub = '오픈·마감 체크 및 특이사항 기록';
+    try {
+      const kstToday = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+      const wd = ((new Date(kstToday + 'T00:00:00Z').getUTCDay() + 6) % 7) + 1; // 1=월..7=일
+      const savedStore = localStorage.getItem('miu-manual-store') || '성수';
+      const [itRes, ckRes] = await Promise.all([
+        window.sb.from('checklist_items').select('id,store,weekdays').eq('is_active', true),
+        window.sb.from('checklist_checks').select('item_id').eq('work_date', kstToday).eq('store', savedStore),
+      ]);
+      if (!itRes.error && !ckRes.error && itRes.data) {
+        const mine = itRes.data.filter((i) =>
+          (i.store === null || i.store === savedStore) &&
+          (!Array.isArray(i.weekdays) || !i.weekdays.length || i.weekdays.includes(wd))
+        );
+        const doneSet = new Set((ckRes.data || []).map((c) => c.item_id));
+        const done = mine.filter((i) => doneSet.has(i.id)).length;
+        if (mine.length > 0) {
+          badge = done === mine.length ? '완료' : `${done} / ${mine.length}`;
+          badgeCls = done === mine.length ? 'success' : 'warn';
+          sub = done === mine.length
+            ? `${savedStore} 오늘 체크리스트를 모두 마쳤어요`
+            : `${savedStore} · ${mine.length - done}개 항목 남음`;
+        }
+      }
+    } catch (_) {}
+    queue.push({
+      icon: 'ph-list-checks',
+      title: '오늘 매장 체크리스트 · 메모',
+      sub,
+      badge,
+      badgeCls,
+      href: '/miu-hub/manual/',
+    });
+  }
+
+  if (role !== 'store_staff') {
+    const openSessions = openRecvRes.status === 'fulfilled' && !openRecvRes.value.error ? (openRecvRes.value.data || []) : [];
+    if (openSessions.length) {
+      queue.push({
+        icon: 'ph-play-circle',
+        title: '진행 중인 입고 이어하기',
+        sub: `${openSessions[0].location || '입고'} · 총 ${openSessions.length}세션 진행 중`,
+        badge: '이어하기',
+        badgeCls: 'success',
+        href: '/miu-hub/receiving/session-list.html',
+      });
+    }
+
+    const pendingCount = pendingRecvRes.status === 'fulfilled' && !pendingRecvRes.value.error ? (pendingRecvRes.value.count || 0) : 0;
+    if (pendingCount > 0) {
+      queue.push({
+        icon: 'ph-check-circle',
+        title: '입고 승인 대기',
+        sub: '제출된 세션을 확인하고 바코드를 발급하세요',
+        badge: `${num(pendingCount)}건`,
+        badgeCls: 'warn',
+        href: '/miu-hub/receiving/approve.html',
+      });
     }
   }
-})();
 
-// 주간 레터: 도착한 레터가 있으면 메뉴 노출, 안 읽은 레터가 있으면 팝업
-(async function showLetters() {
-  for (let i = 0; i < 30; i++) {
-    if (window.MIU_PROFILE !== undefined) break;
-    await new Promise(r => setTimeout(r, 100));
+  if (profile?.role === 'admin' && lostTagRes.status === 'fulfilled' && !lostTagRes.value.error) {
+    const list = lostTagRes.value.data || [];
+    if (list.length) {
+      const late = list.filter((r) => Date.now() - new Date(r.reported_at).getTime() > 7 * 86400000).length;
+      menuCtx.lostTagBadge = late ? `7일 초과 ${late} · 대기 ${list.length}` : `대기 ${list.length}`;
+      menuCtx.lostTagLate = late > 0;
+      queue.push({
+        icon: 'ph-tag',
+        title: '택분실 처리 대기',
+        sub: late ? `7일 초과 ${late}건 우선 확인 필요` : '매장 등록 건 수령 및 바코드 매칭',
+        badge: `대기 ${num(list.length)}`,
+        badgeCls: late ? 'danger' : 'warn',
+        href: '/miu-hub/lost-tag/',
+      });
+    }
   }
-  if (!window.MIU_PROFILE) return;
-  const { data, error } = await window.sb.from('weekly_letters')
-    .select('id,subject_name,week_start,read_at')
-    .order('week_start', { ascending: false });
-  if (error || !data.length) return;
 
-  document.getElementById('letter-tile').style.display = 'flex';
-  const unread = data.find(l => !l.read_at);
-  if (!unread) return;
-  document.getElementById('letter-new').hidden = false;
-
-  const key = 'letter-popup-dismissed';
-  if (sessionStorage.getItem(key) === unread.id) return;
-  const preview = unread.subject_name !== window.MIU_PROFILE.name;
-  document.getElementById('letter-modal-title').textContent = preview
-    ? `${unread.subject_name}님의 레터 미리보기가 도착했어요`
-    : '이번 주 프라이싱 분석 레터가 도착했어요';
-  document.getElementById('letter-open').href = `letter/?id=${unread.id}`;
-  const modal = document.getElementById('letter-modal');
-  modal.classList.add('open');
-  document.getElementById('letter-later').addEventListener('click', () => {
-    sessionStorage.setItem(key, unread.id);
-    modal.classList.remove('open');
-  });
-})();
-
-// 판매 레터: 본인에게 도착한 레터가 있으면(수신자 김민지) 타일 노출, 안 읽은 게 있으면 NEW
-(async function showSalesLetterTile() {
-  for (let i = 0; i < 30; i++) {
-    if (window.MIU_PROFILE !== undefined) break;
-    await new Promise(r => setTimeout(r, 100));
+  if (role !== 'store_staff' && laundryRes.status === 'fulfilled' && !laundryRes.value.error) {
+    const list = laundryRes.value.data || [];
+    const overdue = list.filter((r) => Number(r.days || r.elapsed_days || 0) >= 7).length;
+    if (overdue > 0) {
+      queue.push({
+        icon: 'ph-washing-machine',
+        title: '세탁실 7일 초과',
+        sub: `전체 ${num(list.length)}벌 중 ${num(overdue)}벌 경과 확인 필요`,
+        badge: `${num(overdue)}벌`,
+        badgeCls: 'warn',
+        href: '/miu-hub/laundry/',
+      });
+    }
   }
-  if (!window.MIU_PROFILE) return;
-  const { data, error } = await window.sb.from('sales_letters').select('id,read_at').limit(60);
-  if (error || !data.length) return;
-  document.getElementById('sales-letter-tile').style.display = 'flex';
-  if (data.some(l => !l.read_at)) document.getElementById('sales-letter-new').hidden = false;
-})();
 
-// 레터 열람 현황 타일: 서버 함수가 허용한 사용자(황태훈·이강철)에게만 노출
-(async function showLetterStatusTile() {
-  for (let i = 0; i < 30; i++) {
-    if (window.MIU_PROFILE !== undefined) break;
-    await new Promise(r => setTimeout(r, 100));
-  }
-  if (!window.MIU_PROFILE) return;
-  const { data } = await window.sb.rpc('is_letter_admin');
-  if (data === true) document.getElementById('letter-status-tile').style.display = 'flex';
-})();
+  // 주간 레터 처리
+  if (weeklyLetterRes.status === 'fulfilled' && !weeklyLetterRes.value.error) {
+    const letters = weeklyLetterRes.value.data || [];
+    if (letters.length) {
+      menuCtx.hasWeeklyLetter = true;
+      const unread = letters.find((l) => !l.read_at);
+      if (unread) {
+        menuCtx.unreadWeeklyLetter = true;
+        queue.push({
+          icon: 'ph-envelope-simple',
+          title: '새 주간 프라이싱 레터 도착',
+          sub: '이번 주 내 프라이싱 · 판매 속도 분석',
+          badge: 'NEW',
+          badgeCls: 'primary',
+          href: `/miu-hub/letter/?id=${unread.id}`,
+        });
 
-// 물류요청 판매 집계·카테고리 판매 분석: 최영훈 · 황태훈 · 김민지 · 이강철 · 김성경에게만 노출(화면 게이트)
-(async function showLogisticsTile() {
-  for (let i = 0; i < 30; i++) {
-    if (window.MIU_PROFILE !== undefined) break;
-    await new Promise(r => setTimeout(r, 100));
+        const key = 'letter-popup-dismissed';
+        if (sessionStorage.getItem(key) !== unread.id) {
+          const preview = unread.subject_name !== profile?.name;
+          document.getElementById('letter-modal-title').textContent = preview
+            ? `${unread.subject_name}님의 레터 미리보기가 도착했어요`
+            : '이번 주 프라이싱 분석 레터가 도착했어요';
+          document.getElementById('letter-open').href = `/miu-hub/letter/?id=${unread.id}`;
+          const modal = document.getElementById('letter-modal');
+          modal.classList.remove('miu-hidden');
+          const dismiss = () => {
+            sessionStorage.setItem(key, unread.id);
+            modal.classList.add('miu-hidden');
+          };
+          document.getElementById('letter-later').addEventListener('click', dismiss);
+          document.getElementById('letter-close-x').addEventListener('click', dismiss);
+        }
+      }
+    }
   }
-  if (['최영훈', '황태훈', '김민지', '이강철', '김성경'].includes(window.MIU_PROFILE?.name)) {
-    document.getElementById('logistics-section').style.display = 'block';
-  }
-})();
 
-// 매장 업무(매뉴얼·체크리스트): 서버 함수가 직원 3명·관리자 2명에게만 'staff'/'manager'를 돌려준다
-(async function showStoreManual() {
-  const { data } = await window.sb.rpc('store_manual_role');
-  if (!data) return;
-  const manual = document.getElementById('store-manual-section');
-  manual.style.display = 'block';
-  // 매장 직원 계정은 이 화면이 주 업무라 가장 위로 올린다
-  if (data === 'staff') document.getElementById('sec-regular').before(manual);
-  if (data === 'manager') document.getElementById('store-manual-admin-tile').style.display = 'flex';
+  // 판매 레터 처리
+  if (salesLetterRes.status === 'fulfilled' && !salesLetterRes.value.error) {
+    const sLetters = salesLetterRes.value.data || [];
+    if (sLetters.length) {
+      menuCtx.hasSalesLetter = true;
+      if (sLetters.some((l) => !l.read_at)) {
+        menuCtx.unreadSalesLetter = true;
+        queue.push({
+          icon: 'ph-receipt',
+          title: '새 판매 레터 도착',
+          sub: '지난 영업일 판매 · 입고 후 소요 일수',
+          badge: 'NEW',
+          badgeCls: 'primary',
+          href: '/miu-hub/sales-letter/',
+        });
+      }
+    }
+  }
+
+  renderQueue(queue);
 })();
-document.getElementById('logout-btn').addEventListener('click', async () => {
-  if (!confirm('로그아웃하시겠습니까?')) return;
-  await window.sb.auth.signOut();
-  window.location.replace('/miu-hub/login.html');
-});
 </script>
 </body>
 </html>

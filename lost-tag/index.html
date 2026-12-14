@@ -3,17 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>택분실 처리 — 마켓인유</title>
-<meta name="theme-color" content="#faf9f5">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612061316">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612061316">
+<title>택분실 처리 · 마켓인유</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612140407">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612140407">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 <style>
 [hidden] { display: none !important; }
 body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(--miu-ink); word-break: keep-all; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-top: 12px; }
-.card { background: var(--miu-surface-card); border-radius: var(--miu-r-lg); overflow: hidden; display: flex; flex-direction: column; }
+.card { background: var(--miu-surface-card); border: 1px solid var(--miu-hairline); border-radius: var(--miu-r-lg); box-shadow: var(--miu-shadow-card); overflow: hidden; display: flex; flex-direction: column; }
 .pics { display: grid; grid-template-columns: 2fr 1fr; gap: 2px; background: var(--miu-surface-strong); }
 .pics a { display: block; aspect-ratio: 3 / 4; overflow: hidden; background: var(--miu-surface-soft); }
 .pics a.sm { aspect-ratio: auto; }
@@ -25,7 +24,7 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
 .l2 { font-size: 13px; color: var(--miu-body); line-height: 1.55; }
 .note { font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; }
 .acts { margin-top: auto; padding-top: 8px; display: flex; gap: 16px; flex-wrap: wrap; }
-.panel { margin-top: 8px; padding: 12px; border-radius: var(--miu-r-md); background: var(--miu-canvas); border: 1px solid var(--miu-hairline); }
+.panel { margin-top: 8px; padding: 12px; border-radius: var(--miu-r-md); background: var(--miu-surface-soft); border: 1px solid var(--miu-hairline); }
 .fld { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
 .fld:first-child { margin-top: 0; }
 .fld label { font-size: 13px; color: var(--miu-muted); font-weight: 600; }
@@ -36,7 +35,7 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
 .status.err { color: var(--miu-error-text); }
 .empty { text-align: center; padding: 40px 16px; color: var(--miu-muted); font-size: 14px; line-height: 1.6; }
 .hint { margin-top: 12px; font-size: 13px; color: var(--miu-muted); line-height: 1.6; }
-.guide { background: var(--miu-surface-card); border-radius: var(--miu-r-lg); padding: 0 16px; margin-top: 6px; }
+.guide { background: var(--miu-surface-card); border: 1px solid var(--miu-hairline); border-radius: var(--miu-r-lg); box-shadow: var(--miu-shadow-card); padding: 0 16px; margin-top: 6px; }
 .guide summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; font-weight: 700; list-style: none; }
 .guide summary::-webkit-details-marker { display: none; }
 .guide summary::after { content: '▾'; margin-left: auto; color: var(--miu-muted); transition: transform .15s; }
@@ -47,10 +46,11 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
 .guide ol, .guide ul { margin: 0; padding-left: 20px; }
 .guide li + li { margin-top: 2px; }
 </style>
-<script src="/miu-hub/shared/config.js?v=202612061316"></script>
+<script src="/miu-hub/shared/config.js?v=202612140407"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612061316"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612061316"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612140407"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612140407"></script>
+<script src="/miu-hub/shared/ui.js?v=202612140407"></script>
 </head>
 <body>
 
@@ -59,7 +59,7 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
     <i class="ph-bold ph-caret-left"></i>
   </a>
   <div class="miu-header-title">
-    <div class="miu-header-eyebrow">LOST TAG</div>
+    <div class="miu-header-eyebrow">관리 › 택분실</div>
     <h1 class="miu-header-h1">택분실 처리</h1>
   </div>
 </header>
@@ -271,8 +271,13 @@ root.addEventListener('click', async (e) => {
   if (kind === 'runnew') return runNew(row, b);
   if (kind === 'receive') return act(b, 'lost_tag_receive', { p_id: id }, '수령 확인했어요');
   if (kind === 'cancel') {
-    if (!confirm(`${row.store === '성수' ? '성수 본점' : row.store}에서 ${md(kstDate(row.reported_at))}에 등록한 건을 취소할까요?\n(되돌릴 수 없어요)`)) return;
-    return act(b, 'lost_tag_cancel', { p_id: id }, '등록을 취소했어요');
+    window.miuConfirm({
+      title: '등록 취소',
+      message: `${row.store === '성수' ? '성수 본점' : row.store}에서 ${md(kstDate(row.reported_at))}에 등록한 건을 취소할까요?\n(되돌릴 수 없어요)`,
+      confirmText: '등록 취소',
+      danger: true,
+    }).then((ok) => { if (ok) act(b, 'lost_tag_cancel', { p_id: id }, '등록을 취소했어요'); });
+    return;
   }
   if (kind === 'run') return runMatch(row, b);
 });
@@ -309,7 +314,11 @@ async function runMatch(row, btn) {
   const fin = $('m-final').value;
   if (!bc) return mstatus('원래 바코드를 입력하세요', 'err');
   if (!fin) return mstatus('최종 보관 위치를 고르세요', 'err');
-  if (!confirm(`${bc} 을(를) 이 택분실 건의 원래 바코드로 매칭하고\n현재 위치에서 "${fin}"(으)로 이동을 만듭니다.\n\n실행할까요? (되돌리는 화면은 없어요)`)) return;
+  if (!await window.miuConfirm({
+    title: '원래 바코드 매칭',
+    message: `${bc} 을(를) 이 택분실 건의 원래 바코드로 매칭하고\n현재 위치에서 "${fin}"(으)로 이동을 만듭니다.\n\n실행할까요? (되돌리는 화면은 없어요)`,
+    confirmText: '매칭 실행',
+  })) return;
   btn.disabled = true; mstatus('처리 중…');
   const { data, error } = await window.sb.rpc('lost_tag_match', { p_id: row.id, p_barcode: bc, p_final: fin });
   if (error) { btn.disabled = false; return mstatus(error.message, 'err'); }
@@ -346,7 +355,11 @@ async function runNew(row, btn) {
   if (!category) return nstatus('카테고리를 고르세요', 'err');
   if (!(priceRaw > 0)) return nstatus('가격을 입력하세요', 'err');
   const price = Math.round(priceRaw < 1000 ? priceRaw * 1000 : priceRaw);   // 입고 화면(hanger.js)과 같은 규칙
-  if (!confirm(`새 바코드로 신규 입고합니다.\n\n입고 위치: ${entry}${fin && fin !== entry ? `\n최종 보관: ${fin}` : ''}\n카테고리: ${category}${brand ? `\n브랜드: ${brand}` : ''}\n가격: ${won(price)}\n\n실행할까요? (되돌리는 화면은 없어요)`)) return;
+  if (!await window.miuConfirm({
+    title: '택분실 신규 입고',
+    message: `새 바코드로 신규 입고합니다.\n\n입고 위치: ${entry}${fin && fin !== entry ? `\n최종 보관: ${fin}` : ''}\n카테고리: ${category}${brand ? `\n브랜드: ${brand}` : ''}\n가격: ${won(price)}\n\n실행할까요? (되돌리는 화면은 없어요)`,
+    confirmText: '신규 입고 실행',
+  })) return;
   btn.disabled = true; nstatus('처리 중…');
   try {
     if (!S.act.photoUrl) {   // 전면 사진을 공개 버킷으로 복사(서버가 URL만 받는다). 실패해 다시 눌러도 한 번만 올린다.

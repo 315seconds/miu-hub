@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>매장 현황판 — 마켓인유</title>
+  <title>매장 현황판 · 마켓인유</title>
+  <meta name="theme-color" content="#ffffff">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-  <link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612061316">
-  <link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612061316">
+  <link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612140407">
+  <link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612140407">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
@@ -415,7 +416,7 @@
     .chart-legend { display: flex; gap: 16px; margin-bottom: 8px; font-size: 13px; color: var(--miu-muted); }
     .chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
     .lg-dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
-    .lg-dot.primary { background: #9f5238; }
+    .lg-dot.primary { background: var(--miu-primary); }
     .lg-dot.neutral { background: #b9b3a6; }
 
     /* ── Dashboard section (receiving 스타일) ── */
@@ -598,10 +599,11 @@
     }
   </style>
   <!-- auth-migration: 로그인 가드 -->
-  <script src="/miu-hub/shared/config.js?v=202612061316"></script>
+  <script src="/miu-hub/shared/config.js?v=202612140407"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/miu-hub/shared/supabase-client.js?v=202612061316"></script>
-  <script src="/miu-hub/shared/auth-guard.js?v=202612061316"></script>
+  <script src="/miu-hub/shared/supabase-client.js?v=202612140407"></script>
+  <script src="/miu-hub/shared/auth-guard.js?v=202612140407"></script>
+<script src="/miu-hub/shared/ui.js?v=202612140407"></script>
 </head>
 <body>
 
@@ -628,16 +630,16 @@
   </div>
   <a href="../" style="display:flex;align-items:center;gap:6px;padding:10px 16px;color:var(--peach);font-size:13px;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:8px;-webkit-tap-highlight-color:transparent;"><i class="ph-bold ph-arrow-left"></i> 허브로</a>
   <div id="nav"></div>
-  <div class="sidebar-footer" id="footer-time">로딩 중...</div>
+  <div class="sidebar-footer" id="footer-time">불러오는 중…</div>
 </aside>
 
 <main id="main">
   <div id="content"></div>
 </main>
 
-<div id="loading"><div class="spinner"></div>데이터 불러오는 중...</div>
+<div id="loading"><div class="spinner"></div>불러오는 중…</div>
 
-<script src="js/supabase-client.js?v=202612061316"></script>
-<script src="js/app.js?v=202612061316"></script>
+<script src="js/supabase-client.js?v=202612140407"></script>
+<script src="js/app.js?v=202612140407"></script>
 </body>
 </html>

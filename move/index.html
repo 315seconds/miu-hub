@@ -8,17 +8,19 @@
 <meta name="apple-mobile-web-app-title" content="물류 이동">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#faf9f5">
-<title>물류 이동</title>
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612061316">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612061316">
+<meta name="theme-color" content="#ffffff">
+<title>물류 이동 · 마켓인유</title>
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612140407">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612140407">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <!-- auth-migration: 마켓인유 통합 로그인 가드 -->
-<script src="/miu-hub/shared/config.js?v=202612061316"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612061316"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612061316"></script>
+<script src="/miu-hub/shared/config.js?v=202612140407"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612140407"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612140407"></script>
+<script src="/miu-hub/shared/fmt.js?v=202612140407"></script>
+<script src="/miu-hub/shared/ui.js?v=202612140407"></script>
 <style>
 /* ════════════════════════════════════════════════════
    MIU MOVE · PLAYBLOCK
@@ -34,7 +36,7 @@
   --ink-2:      var(--miu-body);
   --ink-3:      var(--miu-muted);
   --ink-4:      var(--miu-muted-soft);
-  --paper:      var(--miu-canvas);
+  --paper:      var(--miu-surface-card);
 
   --purple:     var(--miu-primary);
   --purple-2:   var(--miu-primary-soft);
@@ -104,12 +106,12 @@ body{
 .screen.active{display:flex;opacity:1;transform:none}
 @keyframes fadeIn{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
 
-/* ── TOPBAR (miu-header 톤) ── */
+/* ── TOPBAR (miu-header 통일) ── */
 .topbar{
-  display:flex;align-items:center;gap:12px;
-  height:var(--miu-header-h);padding:0 20px;background:var(--cream);
+  display:flex;align-items:center;gap:10px;
+  height:var(--miu-header-h);padding:0 14px 0 8px;background:var(--miu-surface-card);
   border-bottom:1px solid var(--miu-hairline);
-  position:sticky;top:0;z-index:10;
+  position:sticky;top:0;z-index:20;
 }
 .topbar-back{
   width:44px;height:44px;border-radius:var(--r-sm);
@@ -121,8 +123,8 @@ body{
 .topbar-back:hover{background:var(--cream-2)}
 .topbar-back:active{background:var(--cream-3)}
 .topbar-back svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.topbar-title{font-family:var(--font-display);font-size:22px;font-weight:500;letter-spacing:-.5px;flex:1;line-height:1.2}
-.topbar-sub{font-family:var(--font-ui);font-size:12px;color:var(--coral);margin-top:2px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700}
+.topbar-title{font-family:var(--font-display);font-size:19px;font-weight:700;letter-spacing:-.4px;flex:1;line-height:1.25}
+.topbar-sub{font-family:var(--font-ui);font-size:12px;color:var(--ink-3);margin-top:1px;font-weight:600}
 .topbar-action{min-height:44px;display:inline-flex;align-items:center;
   font-family:var(--font-ui);font-size:13px;font-weight:600;
   color:#fff;cursor:pointer;padding:8px 14px;
@@ -663,78 +665,6 @@ p.page-desc{font-size:15px;color:var(--ink-2);line-height:1.55;margin-bottom:24p
 </head>
 <body>
 
-<!-- ════ reusable 3D icon sprites ════ -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <!-- Gradients -->
-    <linearGradient id="gPurple" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B9A4FF"/><stop offset="1" stop-color="#6342E8"/></linearGradient>
-    <linearGradient id="gYellow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFEB9E"/><stop offset="1" stop-color="#F5B01E"/></linearGradient>
-    <linearGradient id="gMint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B8F2D8"/><stop offset="1" stop-color="#2FB487"/></linearGradient>
-    <linearGradient id="gCoral" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC6B9"/><stop offset="1" stop-color="#E86450"/></linearGradient>
-    <linearGradient id="gSky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#CFE3FC"/><stop offset="1" stop-color="#3F86D5"/></linearGradient>
-    <linearGradient id="gBoxSide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD47A"/><stop offset="1" stop-color="#D99222"/></linearGradient>
-    <linearGradient id="gBoxTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFEBB3"/><stop offset="1" stop-color="#F3C66D"/></linearGradient>
-    <linearGradient id="gBoxDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D99222"/><stop offset="1" stop-color="#A5690F"/></linearGradient>
-    <radialGradient id="gShine" cx=".3" cy=".3" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-  </defs>
-
-  <!-- 01 · BOX (for scan tile) -->
-  <symbol id="ic-box" viewBox="0 0 100 100">
-    <!-- left face -->
-    <path d="M10 32 L50 52 L50 92 L10 72 Z" fill="url(#gBoxSide)"/>
-    <!-- right face -->
-    <path d="M90 32 L50 52 L50 92 L90 72 Z" fill="url(#gBoxDark)"/>
-    <!-- top face -->
-    <path d="M50 12 L90 32 L50 52 L10 32 Z" fill="url(#gBoxTop)"/>
-    <!-- tape -->
-    <path d="M50 12 L50 52" stroke="#fff" stroke-width="3" opacity=".6"/>
-    <path d="M30 22 L70 22" stroke="#fff" stroke-width="2" opacity=".4"/>
-    <!-- shine -->
-    <ellipse cx="35" cy="30" rx="14" ry="5" fill="url(#gShine)"/>
-  </symbol>
-
-  <!-- 02 · SHIELD CHECK (approve) -->
-  <symbol id="ic-shield" viewBox="0 0 100 100">
-    <path d="M50 8 L18 20 L18 52 C18 72 32 86 50 92 C68 86 82 72 82 52 L82 20 Z" fill="url(#gMint)"/>
-    <path d="M50 8 L18 20 L18 52 C18 60 22 68 28 74 L28 24 L50 15 Z" fill="#fff" opacity=".28"/>
-    <path d="M34 50 L45 60 L66 40" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-    <ellipse cx="38" cy="28" rx="10" ry="4" fill="#fff" opacity=".5"/>
-  </symbol>
-
-  <!-- 03 · MAGNIFIER (lookup) -->
-  <symbol id="ic-glass" viewBox="0 0 100 100">
-    <circle cx="42" cy="42" r="28" fill="url(#gSky)"/>
-    <circle cx="42" cy="42" r="22" fill="#fff" opacity=".3"/>
-    <circle cx="42" cy="42" r="22" fill="none" stroke="#fff" stroke-width="3" opacity=".6"/>
-    <ellipse cx="32" cy="32" rx="8" ry="4" fill="#fff" opacity=".7"/>
-    <rect x="62" y="62" width="30" height="12" rx="6" transform="rotate(45 62 62)" fill="url(#gBoxSide)"/>
-    <rect x="62" y="62" width="30" height="6" rx="3" transform="rotate(45 62 62)" fill="#fff" opacity=".3"/>
-  </symbol>
-
-  <!-- 04 · CLIPBOARD (log) -->
-  <symbol id="ic-clip" viewBox="0 0 100 100">
-    <rect x="20" y="16" width="60" height="76" rx="8" fill="url(#gCoral)"/>
-    <rect x="20" y="16" width="60" height="76" rx="8" fill="url(#gShine)" opacity=".4"/>
-    <rect x="28" y="10" width="44" height="18" rx="5" fill="#8B3A2C"/>
-    <rect x="28" y="10" width="44" height="6" rx="3" fill="#fff" opacity=".25"/>
-    <rect x="30" y="38" width="40" height="4" rx="2" fill="#fff" opacity=".8"/>
-    <rect x="30" y="50" width="30" height="4" rx="2" fill="#fff" opacity=".6"/>
-    <rect x="30" y="62" width="36" height="4" rx="2" fill="#fff" opacity=".6"/>
-    <rect x="30" y="74" width="22" height="4" rx="2" fill="#fff" opacity=".45"/>
-  </symbol>
-
-  <!-- 05 · GEAR (admin) -->
-  <symbol id="ic-gear" viewBox="0 0 100 100">
-    <g>
-      <path d="M50 8 L58 18 L70 14 L72 28 L84 34 L78 46 L86 56 L74 62 L72 76 L58 72 L50 84 L42 72 L28 76 L26 62 L14 56 L22 46 L16 34 L28 28 L30 14 L42 18 Z" fill="url(#gPurple)"/>
-      <circle cx="50" cy="48" r="18" fill="#fff" opacity=".25"/>
-      <circle cx="50" cy="48" r="14" fill="#fff"/>
-      <circle cx="50" cy="48" r="8" fill="url(#gPurple)"/>
-      <ellipse cx="38" cy="28" rx="10" ry="4" fill="#fff" opacity=".45"/>
-    </g>
-  </symbol>
-</svg>
-
 <!-- ════════════════ HOME ════════════════ -->
 <div class="screen active" id="s-home">
 
@@ -743,10 +673,11 @@ p.page-desc{font-size:15px;color:var(--ink-2);line-height:1.55;margin-bottom:24p
       <i class="ph-bold ph-caret-left"></i>
     </a>
     <div class="miu-header-title">
+      <div class="miu-header-eyebrow">물류 › 이동</div>
       <h1 class="miu-header-h1">물류 이동</h1>
     </div>
     <div class="miu-header-actions">
-      <span id="home-date" style="font-size:12px;color:var(--miu-muted);padding-right:4px"></span>
+      <span id="home-date" style="font-size:13px;font-weight:500;color:var(--miu-muted);padding-right:4px"></span>
     </div>
   </header>
 
@@ -1272,10 +1203,9 @@ function onScreenEnter(id) {
 //  HOME
 // ══════════════════════════════════════════
 function renderHomeDate() {
-  const d = new Date();
-  const days = ['일','월','화','수','목','금','토'];
-  document.getElementById('home-date').textContent =
-    `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} (${days[d.getDay()]})`;
+  document.getElementById('home-date').textContent = window.miuFmt
+    ? window.miuFmt.date(new Date())
+    : `${new Date().getMonth()+1}월 ${new Date().getDate()}일`;
 }
 
 async function homeSessionClick(sessionId, status) {
@@ -1349,7 +1279,7 @@ async function loadMoveStats() {
   const setStat = (id, val, warn) => {
     const el = document.getElementById(id);
     if (!el) return;
-    el.textContent = val;
+    el.textContent = window.miuFmt ? window.miuFmt.num(val) : Number(val).toLocaleString('ko-KR');
     el.style.color = warn ? 'var(--miu-warning-text)' : 'var(--miu-ink)';
   };
 

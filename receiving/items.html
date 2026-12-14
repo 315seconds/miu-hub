@@ -3,17 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>물건 조회</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-  <link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612061316">
-  <link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612061316">
+  <title>통합 물건 조회 · 마켓인유</title>
+  <meta name="theme-color" content="#ffffff">
+  <link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612140407">
+  <link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612140407">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
-  <link rel="stylesheet" href="css/style.css?v=202612061316">
+  <link rel="stylesheet" href="css/style.css?v=202612140407">
   <!-- auth-migration: 로그인 가드 -->
-  <script src="/miu-hub/shared/config.js?v=202612061316"></script>
+  <script src="/miu-hub/shared/config.js?v=202612140407"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/miu-hub/shared/supabase-client.js?v=202612061316"></script>
-  <script src="/miu-hub/shared/auth-guard.js?v=202612061316"></script>
+  <script src="/miu-hub/shared/supabase-client.js?v=202612140407"></script>
+  <script src="/miu-hub/shared/auth-guard.js?v=202612140407"></script>
+  <script src="/miu-hub/shared/ui.js?v=202612140407"></script>
+  <style>
+    @media (min-width: 900px) { .page-wrap { max-width: 960px; margin: 0 auto; } }
+  </style>
 </head>
 <body>
   <div class="page-wrap">
@@ -21,7 +25,9 @@
       <a href="../" class="miu-header-back" aria-label="허브로">
         <i class="ph-bold ph-caret-left"></i>
       </a>
-      <div class="miu-header-title">        <h1 class="miu-header-h1">통합 물건 조회</h1>
+      <div class="miu-header-title">
+        <div class="miu-header-eyebrow">조회 · 출력 › 통합 물건 조회</div>
+        <h1 class="miu-header-h1">통합 물건 조회</h1>
       </div>
     </header>
 
@@ -61,7 +67,7 @@
       <!-- 필터 검색 탭 -->
       <div class="tab-panel" id="panel-filter">
         <div class="scan-box">
-          <div id="filter-loading" class="scan-empty"><span class="miu-spinner"></span><div style="margin-top:8px">옵션 불러오는 중...</div></div>
+          <div id="filter-loading" class="scan-empty"><span class="miu-spinner"></span><div style="margin-top:8px">옵션 불러오는 중…</div></div>
           <div id="filter-fields" style="display:none">
             <div class="filter-row">
               <span class="filter-label">카테고리</span>
@@ -128,9 +134,9 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
-  <script src="js/supabase-client.js?v=202612061316"></script>
-  <script src="js/api.js?v=202612061316"></script>
-  <script src="js/items.js?v=202612061316"></script>
-  <script src="js/shared.js?v=202612061316"></script>
+  <script src="js/supabase-client.js?v=202612140407"></script>
+  <script src="js/api.js?v=202612140407"></script>
+  <script src="js/items.js?v=202612140407"></script>
+  <script src="js/shared.js?v=202612140407"></script>
 </body>
 </html>

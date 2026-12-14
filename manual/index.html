@@ -3,24 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>매장 업무 — 마켓인유</title>
-<meta name="theme-color" content="#faf9f5">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612061316">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612061316">
+<title>매장 업무 · 마켓인유</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612140407">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612140407">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
-<link rel="stylesheet" href="/miu-hub/manual/manual.css?v=202612061316">
-<script src="/miu-hub/shared/config.js?v=202612061316"></script>
+<link rel="stylesheet" href="/miu-hub/manual/manual.css?v=202612140407">
+<script src="/miu-hub/shared/config.js?v=202612140407"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612061316"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612061316"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612140407"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612140407"></script>
+<script src="/miu-hub/shared/ui.js?v=202612140407"></script>
 </head>
 <body>
 
 <header class="miu-header">
   <a href="/miu-hub/" class="miu-header-back" aria-label="허브로"><i class="ph-bold ph-caret-left"></i></a>
   <div class="miu-header-title">
-    <div class="miu-header-eyebrow">STORE MANUAL</div>
+    <div class="miu-header-eyebrow">매장 › 체크리스트 · 매뉴얼</div>
     <h1 class="miu-header-h1">매장 업무</h1>
   </div>
   <div class="miu-header-actions">
@@ -30,7 +30,7 @@
 
 <div class="wrap" id="root"><div class="miu-loading"><span class="miu-spinner"></span> 불러오는 중…</div></div>
 
-<script src="/miu-hub/manual/common.js?v=202612061316"></script>
+<script src="/miu-hub/manual/common.js?v=202612140407"></script>
 <script>
 const root = document.getElementById('root');
 const LS_STORE = 'miu-manual-store';
@@ -503,7 +503,7 @@ async function addNote() {
 }
 
 async function delNote(id) {
-  if (!confirm('이 메모를 삭제할까요?')) return;
+  if (!await window.miuConfirm({ title: '메모 삭제', message: '이 메모를 삭제할까요?', confirmText: '삭제', danger: true })) return;
   try {
     const { error } = await sb.rpc('store_note_delete', { p_id: id });
     if (error) throw error;

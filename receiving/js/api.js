@@ -29,6 +29,7 @@ function showError(msg, retry) {
     }
     el.style.display = "flex";
   }
+  else if (typeof window.miuToast === "function") window.miuToast(msg, "error");
   else if (typeof appAlert === "function") appAlert(msg); else alert(msg);
 }
 

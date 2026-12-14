@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>정정 · 이력 — 마켓인유</title>
-<meta name="theme-color" content="#faf9f5">
+<meta name="theme-color" content="#ffffff">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612061316">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612061316">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612140407">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612140407">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 <style>
 body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(--miu-ink); word-break: keep-all; }
@@ -48,10 +48,11 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
 .look.bad { color: var(--miu-error-text); }
 .hist-more { display: block; margin: 12px auto 0; }
 </style>
-<script src="/miu-hub/shared/config.js?v=202612061316"></script>
+<script src="/miu-hub/shared/config.js?v=202612140407"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612061316"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612061316"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612140407"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612140407"></script>
+<script src="/miu-hub/shared/ui.js?v=202612140407"></script>
 </head>
 <body>
 
@@ -60,7 +61,7 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
     <i class="ph-bold ph-caret-left"></i>
   </a>
   <div class="miu-header-title">
-    <div class="miu-header-eyebrow">CORRECTIONS</div>
+    <div class="miu-header-eyebrow">분석 › 정정 · 이력</div>
     <h1 class="miu-header-h1">정정 · 이력</h1>
   </div>
 </header>
@@ -225,7 +226,7 @@ async function run() {
     summary = `${sale.barcode} (${sale.sold_date}, ${won(sale.price)}) 판매 기록을 제외합니다.\n재고 복원: ${$('f-restore').checked ? '예' : '아니요'}\n사유: ${reason}`;
     call = () => window.sb.rpc('exclude_sale', { p_barcode: sale.barcode, p_sold_date: sale.sold_date, p_reason: reason, p_restore_stock: $('f-restore').checked });
   }
-  if (!confirm(summary + '\n\n실행할까요? (이력에 남고 되돌리는 화면은 없어요)')) return;
+  if (!await window.miuConfirm({ title: '정정 실행', message: summary + '\n\n실행할까요? (이력에 남고 되돌리는 화면은 없어요)', confirmText: '실행', danger: true })) return;
   $('f-run').disabled = true; fstatus('처리 중…');
   const { error } = await call();
   if (error) { $('f-run').disabled = false; return fstatus(rpcMessage(error), 'err'); }

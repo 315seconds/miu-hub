@@ -7,7 +7,7 @@ const ADMIN_PIN = '1357';
 // 연령 구간 색(채도 낮춤). 신선 → 오래됨 순서로 읽히는 상태 표시 용도
 const AGE_COLORS = { '0-30일': '#7c9a6d', '31-60일': '#c8a04a', '61-90일': '#cf8a4f', '90일+': '#b4503f' };
 // 차트(canvas)는 CSS 변수를 못 읽어 토큰 값을 복사해 둔다: --miu-primary / 중립 / --miu-hairline / --miu-muted
-const CHART = { primary: '#9f5238', neutral: '#b9b3a6', grid: '#e6dfd8', text: '#5f5d57' };
+const CHART = { primary: '#1e3a8a', neutral: '#cbd5e1', grid: '#e2e6ec', text: '#5b6472' };
 if (typeof Chart !== 'undefined') Chart.defaults.color = CHART.text;
 const chartH = n => Math.max(160, n * 34 + 48);
 
@@ -649,7 +649,7 @@ async function checkPin() {
     location.hash = '#closed';
     await route();
   } catch (e) {
-    alert('철수 처리 중 오류가 발생했습니다: ' + e.message);
+    window.miuToast('철수 처리 중 오류가 발생했습니다: ' + e.message, 'error');
   } finally {
     showLoading(false);
   }
@@ -710,7 +710,7 @@ async function renderClosed() {
 function copyClosedBarcodes() {
   if (!closedItems.length) return;
   navigator.clipboard.writeText(closedItems.map(i => i.barcode).join('\n'))
-    .then(() => alert(`${closedItems.length}건 복사됐습니다.`));
+    .then(() => window.miuToast(`${closedItems.length}건 복사됐습니다.`, 'ok'));
 }
 
 function updateClosedCSVBtn() {
@@ -735,7 +735,7 @@ function toggleAllClosedStores(checked) {
 
 function downloadClosedCSV() {
   const checkedNames = [...document.querySelectorAll('.store-chk:checked')].map(c => c.dataset.store);
-  if (!checkedNames.length) { alert('다운받을 매장을 선택해주세요.'); return; }
+  if (!checkedNames.length) { window.miuToast('다운받을 매장을 선택해주세요.', 'warn'); return; }
   const stores = (window.__closedStores || []).filter(s => checkedNames.includes(s.name));
   const rows = [['매장', '바코드', '카테고리', '가격']];
   stores.forEach(s => s.items.forEach(i => rows.push([s.name, i.barcode, i.category || '', i.price || 0])));
@@ -750,10 +750,10 @@ function downloadClosedCSV() {
 
 function openClosedInLookup() {
   const checkedNames = [...document.querySelectorAll('.store-chk:checked')].map(c => c.dataset.store);
-  if (!checkedNames.length) { alert('매장을 선택해주세요.'); return; }
+  if (!checkedNames.length) { window.miuToast('매장을 선택해주세요.', 'warn'); return; }
   const stores = (window.__closedStores || []).filter(s => checkedNames.includes(s.name));
   const barcodes = stores.flatMap(s => s.items.map(i => i.barcode));
-  if (!barcodes.length) { alert('조회할 물건이 없습니다.'); return; }
+  if (!barcodes.length) { window.miuToast('조회할 물건이 없습니다.', 'warn'); return; }
   window.location.href = '../receiving/items.html?barcodes=' + barcodes.join(',');
 }
 

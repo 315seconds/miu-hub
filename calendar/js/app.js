@@ -293,7 +293,7 @@ async function saveEvent(dateStr, editId) {
   const type  = document.getElementById('form-type').value;
   const note  = document.getElementById('form-note').value.trim();
 
-  if (!title) { alert('제목을 입력해주세요'); return; }
+  if (!title) { window.miuToast('제목을 입력해주세요.', 'warn'); return; }
 
   const payload = { title, event_type: type, event_date: dateStr, note: note || null };
 
@@ -304,7 +304,7 @@ async function saveEvent(dateStr, editId) {
     ({ error } = await sb.from('calendar_events').insert(payload));
   }
 
-  if (error) { alert('저장 실패: ' + error.message); return; }
+  if (error) { window.miuToast('저장 실패: ' + error.message, 'error'); return; }
 
   closeFormModal();
   await renderCalendar(currentYear, currentMonth);
@@ -314,9 +314,9 @@ async function saveEvent(dateStr, editId) {
 }
 
 async function deleteEvent(id, dateStr) {
-  if (!confirm('삭제할까요?')) return;
+  if (!await window.miuConfirm({ title: '일정 삭제', message: '이 일정을 삭제할까요?', confirmText: '삭제', danger: true })) return;
   const { error } = await sb.from('calendar_events').delete().eq('id', id);
-  if (error) { alert('삭제 실패: ' + error.message); return; }
+  if (error) { window.miuToast('삭제 실패: ' + error.message, 'error'); return; }
   await renderCalendar(currentYear, currentMonth);
   const updated = allEvents.filter(e => e.event_date === dateStr);
   renderDayEvents(dateStr, updated);

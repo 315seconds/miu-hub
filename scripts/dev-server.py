@@ -23,6 +23,16 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
         # SPA/PWA 편의: CORS 없음 (동일 origin이라 필요 없음)
         super().end_headers()
 
+    def translate_path(self, path):
+        # GitHub Pages 경로(/miu-hub/...)도 로컬 루트에서 바로 열리게 변환
+        parsed = urlsplit(path)
+        clean = parsed.path
+        if clean == "/miu-hub":
+            clean = "/"
+        elif clean.startswith("/miu-hub/"):
+            clean = clean[len("/miu-hub"):]
+        return super().translate_path(clean)
+
     def send_head(self):
         # .env, .git 같은 점 파일과 *.env 파일은 서빙하지 않는다 (키 유출 방지)
         parts = [p for p in unquote(urlsplit(self.path).path).split("/") if p]

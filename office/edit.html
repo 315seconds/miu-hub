@@ -4,23 +4,24 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>가이드 편집 — 마켓인유</title>
-<meta name="theme-color" content="#faf9f5">
+<meta name="theme-color" content="#ffffff">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612061316">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612061316">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612140407">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612140407">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
-<link rel="stylesheet" href="/miu-hub/office/office.css?v=202612061316">
-<script src="/miu-hub/shared/config.js?v=202612061316"></script>
+<link rel="stylesheet" href="/miu-hub/office/office.css?v=202612140407">
+<script src="/miu-hub/shared/config.js?v=202612140407"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612061316"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612061316"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612140407"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612140407"></script>
+<script src="/miu-hub/shared/ui.js?v=202612140407"></script>
 </head>
 <body>
 
 <header class="miu-header">
   <a href="index.html" id="back" class="miu-header-back" aria-label="사무 업무로"><i class="ph-bold ph-caret-left"></i></a>
   <div class="miu-header-title">
-    <div class="miu-header-eyebrow">OFFICE GUIDE · EDIT</div>
+    <div class="miu-header-eyebrow">사무 › 가이드 편집</div>
     <h1 class="miu-header-h1">가이드 편집</h1>
   </div>
   <div class="miu-header-actions">
@@ -30,7 +31,7 @@
 
 <div class="wrap" id="root"><div class="miu-loading"><span class="miu-spinner"></span> 불러오는 중…</div></div>
 
-<script src="/miu-hub/office/common.js?v=202612061316"></script>
+<script src="/miu-hub/office/common.js?v=202612140407"></script>
 <script>
 const root = document.getElementById('root');
 const errBox = (e) => `<div class="miu-fail"><div class="miu-alert" role="alert"><div>불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.<br><small style="font-size:13px;color:var(--miu-muted)">${esc(errMsg(e))}</small></div></div><button class="miu-btn miu-btn-primary" onclick="location.reload()">다시 시도</button></div>`;
@@ -186,7 +187,7 @@ async function removeObjects(paths) {
 }
 async function deleteStep(id) {
   const s = steps.find((x) => x.id === id);
-  if (!confirm(`"${s.title}" 단계를 삭제할까요? 붙은 이미지·파일도 함께 지워져요.`)) return;
+  if (!await window.miuConfirm({ title: '단계 삭제', message: `"${s.title}" 단계를 삭제할까요? 붙은 이미지·파일도 함께 지워져요.`, confirmText: '삭제', danger: true })) return;
   try {
     await saveAll();
     await removeObjects(atts.filter((a) => a.step_id === id).map((a) => a.path));
@@ -197,7 +198,7 @@ async function deleteStep(id) {
   } catch (e) { toast(errMsg(e), true); await reload(); }
 }
 async function deleteGuide() {
-  if (!confirm(`"${guide.title}" 가이드를 통째로 삭제할까요? 모든 단계와 이미지·파일이 지워지고 되돌릴 수 없어요. (잠시 감추려면 '직원에게 보이기'를 끄세요)`)) return;
+  if (!await window.miuConfirm({ title: '가이드 삭제', message: `"${guide.title}" 가이드를 통째로 삭제할까요? 모든 단계와 이미지·파일이 지워지고 되돌릴 수 없어요. (잠시 감추려면 '직원에게 보이기'를 끄세요)`, confirmText: '삭제', danger: true })) return;
   try {
     await removeObjects(atts.map((a) => a.path));
     const { error } = await sb.from('office_guides').delete().eq('id', guideId);
@@ -246,7 +247,7 @@ async function upload(stepId, files, kind, input) {
 }
 async function deleteAtt(id) {
   const a = atts.find((x) => x.id === id);
-  if (!confirm(`"${a.name}"을(를) 삭제할까요?`)) return;
+  if (!await window.miuConfirm({ title: '첨부 삭제', message: `"${a.name}"을(를) 삭제할까요?`, confirmText: '삭제', danger: true })) return;
   try {
     await removeObjects([a.path]);
     const { error } = await sb.from('office_attachments').delete().eq('id', id);

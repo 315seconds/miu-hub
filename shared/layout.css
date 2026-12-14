@@ -56,13 +56,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 16px 10px 8px;
+  padding: 8px 14px 8px 8px;
   min-height: var(--miu-header-h);
-  background: var(--miu-canvas);
+  background: var(--miu-surface-card);
   border-bottom: 1px solid var(--miu-hairline);
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 20;
 }
 
 .miu-header-back {
@@ -91,21 +91,20 @@
 
 .miu-header-eyebrow {
   font-family: var(--miu-sans);
-  font-size: var(--miu-fs-micro);
-  line-height: 1.3;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  color: var(--miu-primary);
-  text-transform: uppercase;
-  margin-bottom: 2px;
+  font-size: 11.5px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--miu-muted);
+  margin-bottom: 1px;
 }
 
 .miu-header-h1 {
-  font-family: var(--miu-serif);
-  font-size: 22px;
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: -0.5px;
+  font-family: var(--miu-sans);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.4px;
   color: var(--miu-ink);
   white-space: nowrap;
   overflow: hidden;
@@ -174,35 +173,31 @@
  * =========================================================================== */
 
 .miu-section {
-  padding: 0 24px;
-  margin-bottom: 32px;
+  padding: 0 16px;
+  margin-bottom: 24px;
 }
 .miu-section-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 .miu-section-num {
-  font-family: var(--miu-serif);
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--miu-muted-soft);
-  letter-spacing: -0.2px;
+  display: none;
 }
 .miu-section-label {
   font-family: var(--miu-sans);
   font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.8px;
-  color: var(--miu-ink);
-  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: -0.1px;
+  color: var(--miu-muted);
 }
 .miu-section-divider {
   flex: 1;
   height: 1px;
   background: var(--miu-hairline);
-  margin-left: 8px;
+  margin-left: 6px;
 }
 
 
@@ -210,53 +205,66 @@
  * 5. Card & Tile — 카드형 컴포넌트
  * =========================================================================== */
 
-/* 기본 크림 카드 */
+/* 기본 순백 카드 (Cool Neutral ERP) */
 .miu-card {
   background: var(--miu-surface-card);
+  border: 1px solid var(--miu-hairline);
   border-radius: var(--miu-r-lg);
-  padding: 20px;
+  padding: 16px;
+  box-shadow: var(--miu-shadow-card);
   text-decoration: none;
   color: var(--miu-ink);
   display: block;
-  transition: transform .12s, background .15s;
+  transition: transform .12s, background .15s, border-color .15s;
 }
-.miu-card:active {
-  transform: scale(0.98);
-  background: var(--miu-surface-strong);
+a.miu-card:active, button.miu-card:active {
+  transform: scale(0.99);
+  background: var(--miu-surface-soft);
 }
 
 /* 아이콘 + 타이틀 + 설명 타일 (허브용) */
 .miu-tile {
   background: var(--miu-surface-card);
-  border-radius: var(--miu-r-lg);
-  padding: 16px;
+  border: 1px solid var(--miu-hairline);
+  border-radius: var(--miu-r-md);
+  padding: 14px;
+  box-shadow: var(--miu-shadow-card);
   text-decoration: none;
   color: var(--miu-ink);
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  transition: transform .12s, background .15s;
-  min-height: 112px;
+  gap: 10px;
+  transition: transform .12s, background .15s, border-color .15s;
+  min-height: 104px;
 }
 .miu-tile:active {
   transform: scale(0.98);
-  background: var(--miu-surface-strong);
+  background: var(--miu-surface-soft);
 }
 
-/* 아이콘은 모두 한 가지 색(테라코타) 칩에 담는다. 기능을 구분하는 건 색이 아니라 위치·라벨이다 */
+/* 아이콘 칩: 중립 톤(브랜드 색은 주 CTA 타일에만) */
 .miu-tile-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--miu-r-md);
-  background: var(--miu-canvas);
+  width: 38px;
+  height: 38px;
+  border-radius: var(--miu-r-sm);
+  background: var(--miu-surface-soft);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
+  font-size: 20px;
   line-height: 1;
-  color: var(--miu-primary);
+  color: var(--miu-body);
   flex-shrink: 0;
 }
+.miu-tile-primary {
+  background: var(--miu-primary);
+  border-color: var(--miu-primary);
+  color: var(--miu-on-primary);
+}
+.miu-tile-primary:active { background: var(--miu-primary-active); }
+.miu-tile-primary .miu-tile-icon { background: rgba(255,255,255,0.18); color: var(--miu-on-primary); }
+.miu-tile-primary .miu-tile-title { color: var(--miu-on-primary); }
+.miu-tile-primary .miu-tile-desc { color: rgba(255,255,255,0.88); }
 
 .miu-tile-title {
   font-family: var(--miu-sans);
@@ -364,9 +372,10 @@
   list-style: none;
   padding: 0;
   margin: 0;
-  background: var(--miu-canvas);
+  background: var(--miu-surface-card);
   border: 1px solid var(--miu-hairline);
   border-radius: var(--miu-r-lg);
+  box-shadow: var(--miu-shadow-card);
   overflow: hidden;
 }
 .miu-list-item {
@@ -427,8 +436,10 @@
 
 .miu-stat {
   background: var(--miu-surface-card);
-  border-radius: var(--miu-r-lg);
-  padding: 16px 18px;
+  border: 1px solid var(--miu-hairline);
+  border-radius: var(--miu-r-md);
+  padding: 14px 16px;
+  box-shadow: var(--miu-shadow-card);
 }
 .miu-stat-label {
   font-size: 12px;
@@ -532,12 +543,12 @@ small { font-size: max(var(--miu-fs-micro), 0.85em); }
 .miu-action-bar {
   position: sticky;
   bottom: 0;
-  background: var(--miu-canvas);
+  background: var(--miu-surface-card);
   border-top: 1px solid var(--miu-hairline);
-  padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
   display: flex;
   gap: 8px;
-  z-index: 5;
+  z-index: 15;
 }
 .miu-action-bar .miu-btn { flex: 1; }
 
@@ -899,14 +910,15 @@ small { font-size: max(var(--miu-fs-micro), 0.85em); }
 }
 
 .miu-modal {
-  background: var(--miu-canvas);
-  border-radius: var(--miu-r-xl);
+  background: var(--miu-surface-card);
+  border-radius: var(--miu-r-lg);
   width: 100%;
   max-width: 440px;
   max-height: 85dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  box-shadow: var(--miu-shadow-pop);
   animation: miu-slide-up .2s ease-out;
 }
 @keyframes miu-slide-up { from { transform: translateY(20px); opacity: 0; } }
@@ -919,9 +931,9 @@ small { font-size: max(var(--miu-fs-micro), 0.85em); }
   border-bottom: 1px solid var(--miu-hairline);
 }
 .miu-modal-title {
-  font-family: var(--miu-serif);
-  font-size: 18px;
-  font-weight: 500;
+  font-family: var(--miu-sans);
+  font-size: 17px;
+  font-weight: 700;
   letter-spacing: -0.3px;
   color: var(--miu-ink);
 }
@@ -1047,4 +1059,248 @@ small { font-size: max(var(--miu-fs-micro), 0.85em); }
   position: absolute; width: 1px; height: 1px;
   padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+
+/* ===========================================================================
+ * 15. ERP Standard Components (v2: Queue, Stepper, Skeleton, Shell Bottom Nav, Menu Sheet)
+ * =========================================================================== */
+
+/* ── Action Queue (오늘 처리할 것) ── */
+.miu-queue { display: flex; flex-direction: column; gap: 6px; }
+.miu-queue-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: var(--miu-r-md);
+  background: var(--miu-surface-soft);
+  text-decoration: none;
+  color: var(--miu-ink);
+  transition: background .12s;
+  min-height: 56px;
+}
+.miu-queue-item:hover { background: var(--miu-surface-strong); }
+.miu-queue-item:active { background: var(--miu-surface-strong); }
+.miu-queue-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--miu-r-sm);
+  background: var(--miu-surface-card);
+  border: 1px solid var(--miu-hairline-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: var(--miu-body);
+  flex-shrink: 0;
+}
+.miu-queue-main { flex: 1; min-width: 0; }
+.miu-queue-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--miu-ink);
+  line-height: 1.3;
+  letter-spacing: -0.2px;
+}
+.miu-queue-sub {
+  font-size: 12.5px;
+  color: var(--miu-muted);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+/* ── Stepper (문서 단계 막대) ── */
+.miu-stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--miu-surface-card);
+  border: 1px solid var(--miu-hairline);
+  border-radius: var(--miu-r-md);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.miu-stepper::-webkit-scrollbar { display: none; }
+.miu-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--miu-muted);
+  white-space: nowrap;
+}
+.miu-step-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--miu-surface-soft);
+  color: var(--miu-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+.miu-step.done { color: var(--miu-success-text); }
+.miu-step.done .miu-step-dot {
+  background: color-mix(in srgb, var(--miu-success) 15%, transparent);
+  color: var(--miu-success-text);
+}
+.miu-step.now { color: var(--miu-primary); font-weight: 700; }
+.miu-step.now .miu-step-dot {
+  background: var(--miu-primary);
+  color: var(--miu-on-primary);
+}
+.miu-step-sep { color: var(--miu-hairline); font-size: 12px; }
+
+/* ── Skeleton Loader ── */
+.miu-skel {
+  height: 14px;
+  border-radius: var(--miu-r-sm);
+  background: linear-gradient(90deg, var(--miu-surface-soft) 25%, var(--miu-surface-strong) 50%, var(--miu-surface-soft) 75%);
+  background-size: 200% 100%;
+  animation: miu-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes miu-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ── Unified App Shell Bottom Navigation ── */
+body.miu-has-bnav { padding-bottom: calc(var(--miu-bottom-nav-h) + env(safe-area-inset-bottom) + 12px); }
+.miu-bnav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--miu-surface-card);
+  border-top: 1px solid var(--miu-hairline);
+  z-index: 30;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.miu-bnav-inner {
+  max-width: 600px;
+  margin: 0 auto;
+  display: flex;
+  padding: 5px 6px 6px;
+}
+.miu-bnav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  padding: 4px 2px;
+  color: var(--miu-muted);
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  border-radius: var(--miu-r-sm);
+  font: 600 11.5px/1 var(--miu-sans);
+  cursor: pointer;
+  transition: color .12s, background .12s;
+}
+.miu-bnav-item i { font-size: 20px; line-height: 1; }
+.miu-bnav-item:active { background: var(--miu-surface-soft); }
+.miu-bnav-item.on { color: var(--miu-primary); }
+
+/* ── All-Menu / Search Sheet ── */
+.miu-menu-search {
+  position: relative;
+  margin-bottom: 14px;
+}
+.miu-menu-search i {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--miu-muted);
+  font-size: 17px;
+  pointer-events: none;
+}
+.miu-menu-search input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px 0 38px;
+  border-radius: var(--miu-r-md);
+  border: 1px solid var(--miu-field-border);
+  background: var(--miu-canvas);
+  font-family: var(--miu-sans);
+  font-size: 15px;
+  color: var(--miu-ink);
+}
+.miu-menu-search input:focus {
+  outline: none;
+  background: var(--miu-surface-card);
+  border-color: var(--miu-primary);
+  box-shadow: var(--miu-focus);
+}
+.miu-menu-group { margin-bottom: 16px; }
+.miu-menu-group:last-child { margin-bottom: 0; }
+.miu-menu-group-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--miu-muted);
+  margin-bottom: 6px;
+  padding-left: 2px;
+}
+.miu-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 10px;
+  border-radius: var(--miu-r-md);
+  text-decoration: none;
+  color: var(--miu-ink);
+  min-height: 46px;
+  transition: background .12s;
+}
+.miu-menu-item:hover, .miu-menu-item:active { background: var(--miu-surface-soft); }
+.miu-menu-item-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--miu-r-sm);
+  background: var(--miu-surface-soft);
+  color: var(--miu-body);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+.miu-menu-item-main { flex: 1; min-width: 0; }
+.miu-menu-item-title { font-size: 14px; font-weight: 600; color: var(--miu-ink); }
+.miu-menu-item-desc { font-size: 12px; color: var(--miu-muted); margin-top: 1px; }
+
+/* ── Localhost-only Preview Switcher Bar ── */
+.miu-demo-bar {
+  background: #18202c;
+  color: #e2e8f0;
+  padding: 8px 14px;
+  font-size: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.miu-demo-bar button {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--miu-r-sm);
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #cbd5e1;
+  font: 600 12px/1 var(--miu-sans);
+  cursor: pointer;
+}
+.miu-demo-bar button.on {
+  background: var(--miu-primary);
+  border-color: var(--miu-primary);
+  color: #fff;
 }

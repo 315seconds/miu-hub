@@ -4,9 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>로그인 · 마켓인유</title>
+<meta name="theme-color" content="#ffffff">
 
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612061316">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612061316">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612140407">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612140407">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 
 <style>
@@ -21,33 +22,34 @@
   .login-card {
     width: 100%;
     max-width: 400px;
+    background: var(--miu-surface-card);
+    border: 1px solid var(--miu-hairline);
+    border-radius: var(--miu-r-lg);
+    box-shadow: var(--miu-shadow-card);
+    padding: 28px 24px 24px;
   }
 
-  .login-eyebrow {
-    display: flex; align-items: center; gap: 8px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    color: var(--miu-primary);
-    text-transform: uppercase;
-    margin-bottom: 12px;
+  .login-brand {
+    margin-bottom: 18px;
   }
-  .login-spike {
-    width: 12px; height: 12px; color: var(--miu-primary);
+  .login-brand img {
+    height: 26px;
+    width: auto;
+    display: block;
   }
   .login-title {
-    font-family: var(--miu-serif);
-    font-size: 32px;
-    font-weight: 500;
-    line-height: 1.15;
-    letter-spacing: -1px;
+    font-family: var(--miu-sans);
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.5px;
     color: var(--miu-ink);
-    margin-bottom: 6px;
+    margin-bottom: 4px;
   }
   .login-sub {
-    font-size: 14px;
+    font-size: 13.5px;
     color: var(--miu-muted);
-    margin-bottom: 32px;
+    margin-bottom: 24px;
   }
 
   form { display: flex; flex-direction: column; gap: 14px; }
@@ -131,14 +133,11 @@
 <body>
 
 <div class="login-card">
-  <div class="login-eyebrow">
-    <svg class="login-spike" viewBox="0 0 16 16" fill="currentColor">
-      <path d="M8 0 L9 6 L15 7 L10 9 L14 14 L8 11 L2 14 L6 9 L1 7 L7 6 Z"/>
-    </svg>
-    <span>MARKET IN U</span>
+  <div class="login-brand">
+    <img src="/miu-hub/shared/miu-symbol.png" alt="Market in U">
   </div>
   <div class="login-title">로그인</div>
-  <div class="login-sub">MIU 허브</div>
+  <div class="login-sub">마켓인유 사내 운영 시스템</div>
 
   <!-- Step 1: 이메일 입력 -->
   <form id="email-form">
@@ -205,9 +204,9 @@
   <div class="login-footer">— 마켓인유 —</div>
 </div>
 
-<script src="/miu-hub/shared/config.js?v=202612061316"></script>
+<script src="/miu-hub/shared/config.js?v=202612140407"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612061316"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612140407"></script>
 
 <script>
 const $ = (id) => document.getElementById(id);

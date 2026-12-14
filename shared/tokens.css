@@ -1,6 +1,7 @@
 /* ============================================================================
- * 마켓인유 디자인 토큰 (v1 - alpha)
- * Claude.com 시스템 기반, 한글화 (Pretendard)
+ * 마켓인유 디자인 토큰 (v2 — Cool Neutral + Deep Navy ERP)
+ * 중립 쿨 그레이 바탕(#f4f5f7) + 순백 카드(#ffffff) + 딥 네이비(#1e3a8a) 포인트
+ * Pretendard 단일 글꼴, 6단계 타이포, 3단계 둥글기
  * ============================================================================ */
 
 /* ---- 웹폰트 로드 ---- */
@@ -8,61 +9,71 @@
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap');
 
 :root {
-  /* ─── Colors: Brand & Accent ─── */
-  --miu-primary:          #9f5238;   /* 테라코타 - CTA, 강조 (흰 글자 5.6:1, 크림 위 글자 5.3:1) */
-  --miu-primary-active:   #843f2a;
-  --miu-primary-soft:     #cc785c;   /* 옛 코랄. 큰 면·장식 전용(글자·버튼 배경에 쓰지 않는다: 흰 글자 3.3:1) */
-  --miu-primary-disabled: #e6dfd8;
-  --miu-accent-teal:      #5db8a6;
-  --miu-accent-amber:     #e8a55a;
+  /* ─── Colors: Brand & Accent (로고 · 주 CTA · 활성 탭 전용) ─── */
+  --miu-primary:          #1e3a8a;   /* 딥 네이비 (흰 글자 10.4:1 AAA, 흰 배경 위 10.4:1) */
+  --miu-primary-active:   #172554;
+  --miu-primary-soft:     #3b5bb5;   /* 큰 면·장식 전용 */
+  --miu-primary-tint:     rgba(30, 58, 138, 0.08);
+  --miu-primary-disabled: #e2e6ec;
+  --miu-accent-teal:      #3b8276;
+  --miu-accent-amber:     #d4942a;
 
-  /* ─── Colors: Surface (크림 계열) ─── */
-  --miu-canvas:             #faf9f5;   /* 배경 기본 */
-  --miu-surface-soft:       #f5f0e8;   /* 섹션 분리 */
-  --miu-surface-card:       #efe9de;   /* 카드/타일 */
-  --miu-surface-strong:     #e8e0d2;   /* 강조 카드 */
+  /* ─── Colors: Surface (쿨 뉴트럴 계열) ─── */
+  --miu-canvas:           #f4f5f7;   /* 앱 기본 배경 */
+  --miu-surface-card:     #ffffff;   /* 카드 · 타일 · 입력 표면 */
+  --miu-surface-soft:     #eceff3;   /* 인셋 영역 · 행 호버 · 보조 칩 */
+  --miu-surface-strong:   #e2e6ec;   /* 눌림 상태 · 강한 구분 */
 
-  /* ─── Colors: Surface (다크 계열) ─── */
-  --miu-surface-dark:          #181715;
-  --miu-surface-dark-elevated: #252320;
-  --miu-surface-dark-soft:     #1f1e1b;
+  /* ─── Colors: Surface (다크 계열: 토스트 · 다크 카드) ─── */
+  --miu-surface-dark:          #111827;
+  --miu-surface-dark-elevated: #1f2937;
+  --miu-surface-dark-soft:     #18202c;
+
+  /* ─── Colors: Chart (데이터 시각화 전용 — 브랜드·상태색과 분리) ─── */
+  --miu-chart-main: #334155;
+  --miu-chart-sub:  #cbd5e1;
 
   /* ─── Colors: Text ─── */
-  --miu-ink:          #141413;
-  --miu-body-strong:  #252523;
-  --miu-body:         #3d3d3a;
-  --miu-muted:        #5f5d57;   /* 크림·카드 위 5.4:1 이상 */
-  --miu-muted-soft:   #66635c;   /* 보조 글자도 카드 위 4.5:1 이상. 장식 번호·화살표용으로만 더 연하게 쓰고 싶으면 직접 지정 */
+  --miu-ink:          #111827;
+  --miu-body-strong:  #1f2937;
+  --miu-body:         #374151;
+  --miu-muted:        #5b6472;   /* #ffffff 위 6.1:1, #f4f5f7 위 5.5:1 */
+  --miu-muted-soft:   #64748b;   /* 보조 텍스트 4.7:1 이상 */
   --miu-on-primary:   #ffffff;
-  --miu-on-dark:      #faf9f5;
-  --miu-on-dark-soft: #a09d96;
+  --miu-on-dark:      #f8fafc;
+  --miu-on-dark-soft: #94a3b8;
 
   /* ─── Colors: Border ─── */
-  --miu-hairline:      #e6dfd8;
-  --miu-hairline-soft: #ebe6df;
+  --miu-hairline:      #e2e6ec;
+  --miu-hairline-soft: #eef1f5;
 
-  /* ─── Colors: Semantic ─── */
-  --miu-success: #2f7d46;        /* 흰 글자 5.1:1 */
-  --miu-warning: #d4a017;        /* 채움 전용. 글자는 --miu-warning-text, 채운 버튼의 글자는 --miu-ink */
-  --miu-error:   #b03a2e;        /* 흰 글자 6.0:1, 크림 위 5.7:1 */
-  --miu-success-text: #2e6b3a;
-  --miu-warning-text: #7a5c0a;
+  /* ─── Colors: Semantic (상태 표시 전용) ─── */
+  --miu-success:      #2f7d46;   /* 흰 글자 5.1:1 */
+  --miu-warning:      #d4a017;   /* 채움 전용. 글자는 --miu-warning-text */
+  --miu-error:        #b03a2e;   /* 흰 글자 6.0:1 */
+  --miu-success-text: #226336;
+  --miu-warning-text: #7d5706;
   --miu-error-text:   #8f2f25;
-  /* 등락 표시는 한국 관례: 상승 빨강, 하락 파랑(▲▼ 기호와 함께). 성공·오류 같은 상태 색과는 별개다 */
-  --miu-up:   #b03a2e;   /* 크림 위 5.7:1, 카드 위 5.0:1 */
-  --miu-down: #2f5d9e;   /* 크림 위 6.3:1, 카드 위 5.5:1 */
+
+  /* 등락 표시 (한국 관례: 상승 빨강, 하락 파랑 + ▲▼ 기호) */
+  --miu-up:   #b03a2e;
+  --miu-down: #2f5d9e;
+
+  /* ─── Elevation ─── */
+  --miu-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --miu-shadow-pop:  0 8px 24px rgba(15, 23, 42, 0.12);
 
   /* ─── Typography Families ─── */
-  --miu-serif: var(--miu-sans); /* 제목용. 이름은 명조를 쓰던 때 그대로(2026-11-25 산세리프로 전환) */
   --miu-sans:  "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+  --miu-serif: var(--miu-sans); /* 하위 호환 별칭 (산세리프 통일) */
   --miu-mono:  "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
-  /* ─── Border Radius ─── */
-  --miu-r-xs:   4px;
+  /* ─── Border Radius (3단계 표준 + 호환 별칭) ─── */
+  --miu-r-xs:   6px;
   --miu-r-sm:   6px;
-  --miu-r-md:   8px;
-  --miu-r-lg:  12px;
-  --miu-r-xl:  16px;
+  --miu-r-md:  10px;
+  --miu-r-lg:  14px;
+  --miu-r-xl:  14px;
   --miu-r-pill: 9999px;
 
   /* ─── Spacing (base 4px) ─── */
@@ -73,16 +84,17 @@
   --miu-sp-lg:  24px;
   --miu-sp-xl:  32px;
   --miu-sp-xxl: 48px;
-  --miu-sp-section: 64px;  /* 모바일 내부툴 특성상 96px → 64px로 축소 */
+  --miu-sp-section: 48px;
 
   /* ─── Touch & Type 최소값 (폰 한 손 조작 기준) ─── */
-  --miu-tap:        44px;   /* 탭 대상 최소 높이·너비 */
-  --miu-header-h:   66px;   /* .miu-header 최소 높이(44px 버튼 + 패딩 20 + 밑줄 1 = 65). sticky 하위 요소는 top에 이 값을 쓴다 */
-  --miu-fs-micro:   12px;   /* 배지·라벨의 하한 */
-  --miu-fs-small:   13px;   /* 보조 정보 */
-  --miu-fs-body:    15px;
-  --miu-focus:      0 0 0 3px rgba(159, 82, 56, 0.25);
-  --miu-field-border: color-mix(in srgb, var(--miu-ink) 38%, var(--miu-canvas));  /* 입력칸 윤곽: 크림 위에서 보이게 */
+  --miu-tap:          44px;
+  --miu-header-h:     58px;
+  --miu-bottom-nav-h: 62px;
+  --miu-fs-micro:     12px;
+  --miu-fs-small:     13px;
+  --miu-fs-body:      15px;
+  --miu-focus:        0 0 0 3px rgba(30, 58, 138, 0.22);
+  --miu-field-border: #cbd2dc;
 }
 
 /* ============================================================================
@@ -100,20 +112,18 @@ body {
   background: var(--miu-canvas);
   color: var(--miu-ink);
   font-family: var(--miu-sans);
-  font-size: 16px;
-  line-height: 1.55;
+  font-size: 15px;
+  line-height: 1.5;
   min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* 키보드·스캐너 포커스가 보이게 */
 :focus-visible {
   outline: 3px solid var(--miu-primary);
   outline-offset: 2px;
 }
 
-/* 폰에서 글자 입력칸이 16px보다 작으면 iOS가 포커스 때 화면을 확대한다(확대를 막던 viewport 설정을 걷었으므로 여기서 막는다) */
 @media (pointer: coarse) {
   input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),
   select,
@@ -132,31 +142,35 @@ body {
 }
 
 /* ============================================================================
- * Typography Utility Classes
+ * Typography Scale (6단계 표준)
+ * 1) Display 28px/700  2) Page Title 20px/700  3) Card Title 16px/700
+ * 4) Body 15px/400     5) Small 13px/400-600   6) Micro 12px/600
  * ============================================================================ */
 
 .miu-display-lg {
-  font-family: var(--miu-serif);
-  font-size: 36px;
-  font-weight: 500;
+  font-family: var(--miu-sans);
+  font-size: 32px;
+  font-weight: 700;
   line-height: 1.15;
-  letter-spacing: -1px;
+  letter-spacing: -0.8px;
   color: var(--miu-ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .miu-display-md {
-  font-family: var(--miu-serif);
+  font-family: var(--miu-sans);
   font-size: 28px;
-  font-weight: 500;
+  font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.6px;
   color: var(--miu-ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .miu-display-sm {
-  font-family: var(--miu-serif);
-  font-size: 22px;
-  font-weight: 500;
+  font-family: var(--miu-sans);
+  font-size: 20px;
+  font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.4px;
   color: var(--miu-ink);
@@ -165,17 +179,18 @@ body {
 .miu-title-lg {
   font-family: var(--miu-sans);
   font-size: 18px;
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: -0.2px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.3px;
   color: var(--miu-ink);
 }
 
 .miu-title-md {
   font-family: var(--miu-sans);
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.4;
+  letter-spacing: -0.2px;
   color: var(--miu-ink);
 }
 
@@ -183,7 +198,7 @@ body {
   font-family: var(--miu-sans);
   font-size: 15px;
   font-weight: 400;
-  line-height: 1.55;
+  line-height: 1.5;
   color: var(--miu-body);
 }
 
@@ -191,7 +206,7 @@ body {
   font-family: var(--miu-sans);
   font-size: 13px;
   font-weight: 400;
-  line-height: 1.55;
+  line-height: 1.5;
   color: var(--miu-body);
 }
 
@@ -207,16 +222,14 @@ body {
   font-family: var(--miu-sans);
   font-size: var(--miu-fs-micro);
   font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: var(--miu-primary);
+  line-height: 1.3;
+  letter-spacing: 0.2px;
+  color: var(--miu-muted);
 }
 
 /* ============================================================================
- * Components
+ * Core Primitives
  * ============================================================================ */
-
 
 /* ── Buttons ── */
 .miu-btn {
@@ -225,7 +238,7 @@ body {
   justify-content: center;
   gap: var(--miu-sp-xs);
   height: 44px;
-  padding: 0 var(--miu-sp-lg);
+  padding: 0 var(--miu-sp-md);
   font-family: var(--miu-sans);
   font-size: 15px;
   font-weight: 600;
@@ -233,7 +246,7 @@ body {
   border: none;
   border-radius: var(--miu-r-md);
   cursor: pointer;
-  transition: background .12s, transform .1s;
+  transition: background .12s, transform .1s, border-color .12s;
   text-decoration: none;
 }
 .miu-btn:active { transform: scale(0.98); }
@@ -250,7 +263,7 @@ body {
 }
 
 .miu-btn-secondary {
-  background: var(--miu-canvas);
+  background: var(--miu-surface-card);
   color: var(--miu-ink);
   border: 1px solid var(--miu-hairline);
 }
@@ -263,13 +276,14 @@ body {
 }
 .miu-btn-ghost:hover { background: var(--miu-surface-soft); }
 
-/* ── Badges / Pills ── */
+/* ── Badges ── */
 .miu-badge {
-  display: inline-block;
-  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
   border-radius: var(--miu-r-pill);
-  background: var(--miu-surface-card);
-  color: var(--miu-ink);
+  background: var(--miu-surface-soft);
+  color: var(--miu-body-strong);
   font-family: var(--miu-sans);
   font-size: 12px;
   font-weight: 600;
@@ -277,17 +291,16 @@ body {
 .miu-badge-coral {
   background: var(--miu-primary);
   color: var(--miu-on-primary);
-  font-size: 11px;
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.2px;
 }
 
 /* ── Input ── */
 .miu-input {
   width: 100%;
   min-height: var(--miu-tap);
-  padding: 0 var(--miu-sp-md);
-  background: var(--miu-canvas);
+  padding: 0 var(--miu-sp-sm);
+  background: var(--miu-surface-card);
   border: 1px solid var(--miu-field-border);
   border-radius: var(--miu-r-md);
   font-family: var(--miu-sans);
@@ -305,10 +318,25 @@ body {
   border: none;
   height: 1px;
   background: var(--miu-hairline);
-  margin: var(--miu-sp-lg) 0;
+  margin: var(--miu-sp-md) 0;
 }
 
-/* ── Spike mark (브랜드 마크 대체 - 4방향 별) ── */
+/* ── Brand Mark (사내 앱 모노그램) ── */
+.miu-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--miu-r-sm);
+  background: var(--miu-primary);
+  color: var(--miu-on-primary);
+  font-family: var(--miu-sans);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  flex-shrink: 0;
+}
 .miu-spike {
   display: inline-block;
   width: 14px;

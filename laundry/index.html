@@ -3,18 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>세탁실 현황 — 마켓인유</title>
-<meta name="theme-color" content="#faf9f5">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612061316">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612061316">
+<title>세탁실 현황 · 마켓인유</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612140407">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612140407">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 <style>
 [hidden] { display: none !important; }
 body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(--miu-ink); word-break: keep-all; }
 .sum { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; }
 .sum .t { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.list { background: var(--miu-surface-card); border-radius: var(--miu-r-lg); overflow: hidden; margin-top: 10px; }
+.list { background: var(--miu-surface-card); border: 1px solid var(--miu-hairline); border-radius: var(--miu-r-lg); box-shadow: var(--miu-shadow-card); overflow: hidden; margin-top: 10px; }
 .it { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-bottom: 1px solid var(--miu-hairline-soft); }
 .it:last-child { border-bottom: none; }
 .it .pick { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; margin: -6px 0 0 -8px; }
@@ -32,10 +31,11 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
 .toggle input { width: 24px; height: 24px; accent-color: var(--miu-primary); flex: none; }
 .hint { margin-top: 4px; font-size: 13px; color: var(--miu-muted); line-height: 1.6; }
 </style>
-<script src="/miu-hub/shared/config.js?v=202612061316"></script>
+<script src="/miu-hub/shared/config.js?v=202612140407"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612061316"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612061316"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612140407"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612140407"></script>
+<script src="/miu-hub/shared/ui.js?v=202612140407"></script>
 </head>
 <body>
 
@@ -44,7 +44,7 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
     <i class="ph-bold ph-caret-left"></i>
   </a>
   <div class="miu-header-title">
-    <div class="miu-header-eyebrow">LAUNDRY</div>
+    <div class="miu-header-eyebrow">조회 · 출력 › 세탁실</div>
     <h1 class="miu-header-h1">세탁실 현황</h1>
   </div>
 </header>
@@ -169,7 +169,7 @@ function openSheet() {
   const picked = S.items.filter((it) => S.picked.has(it.barcode));
   const missing = picked.filter((it) => !destOf(it));
   if (missing.length) {
-    alert(`보낸 위치를 모르는 ${missing.length}벌은 "돌려보낼 위치"를 먼저 골라 주세요.\n(${missing.map((it) => it.barcode).join(', ')})`);
+    window.miuToast(`보낸 위치를 모르는 ${missing.length}벌은 "돌려보낼 위치"를 먼저 골라 주세요.`, 'warn');
     return;
   }
   const byDest = new Map();

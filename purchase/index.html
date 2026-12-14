@@ -3,16 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>사입 통계 — 마켓인유</title>
-<meta name="theme-color" content="#faf9f5">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612061316">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612061316">
+<title>사입 통계 · 마켓인유</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612140407">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612140407">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 <style>
 body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(--miu-ink); word-break: keep-all; }
-.wrap { max-width: 720px; margin: 0 auto; padding: 8px 16px 64px; }
-.card { background: var(--miu-surface-card); border-radius: var(--miu-r-lg); padding: 16px; margin-top: 14px; }
+.wrap { max-width: 720px; margin: 0 auto; padding: 10px 16px 64px; }
+@media (min-width: 900px) { .wrap { max-width: 1080px; padding: 16px 24px 64px; } }
+.card { background: var(--miu-surface-card); border: 1px solid var(--miu-hairline); border-radius: var(--miu-r-lg); box-shadow: var(--miu-shadow-card); padding: 16px; margin-top: 14px; }
 .card h2 { font-size: 12px; font-weight: 700; color: var(--miu-muted); letter-spacing: .3px; margin-bottom: 10px; }
 .ctl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ctl input[type=date], .fld input, .fld select, .fld textarea { height: 44px; padding: 0 10px; font: inherit; font-size: 16px; color: var(--miu-ink); background: var(--miu-canvas); border: 1px solid var(--miu-hairline); border-radius: var(--miu-r-md); min-width: 0; }
@@ -23,15 +23,16 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
 .status { margin-top: 12px; font-size: 13.5px; line-height: 1.6; color: var(--miu-body); }
 .status.err { color: var(--miu-error); }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-.stat { background: var(--miu-surface-card); border-radius: var(--miu-r-lg); padding: 14px 14px 12px; }
+@media (min-width: 820px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+.stat { background: var(--miu-surface-card); border: 1px solid var(--miu-hairline); border-radius: var(--miu-r-md); box-shadow: var(--miu-shadow-card); padding: 14px 14px 12px; }
 .stat .l { font-size: 13px; color: var(--miu-muted); font-weight: 600; }
 .stat .v { font-family: var(--miu-sans); font-size: 22px; font-weight: 700; letter-spacing: -.5px; margin-top: 3px; font-variant-numeric: tabular-nums; }
 .stat .d { font-size: 13px; margin-top: 2px; color: var(--miu-muted); min-height: 16px; }
 .sec { margin-top: 26px; }
 .sec-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 8px; }
-.sec-head .t { font-family: var(--miu-serif); font-size: 19px; font-weight: 500; letter-spacing: -.4px; }
+.sec-head .t { font-family: var(--miu-sans); font-size: 17px; font-weight: 700; letter-spacing: -.3px; }
 .sec-head .s { font-size: 13px; color: var(--miu-muted); }
-.list { background: var(--miu-surface-card); border-radius: var(--miu-r-lg); overflow: hidden; }
+.list { background: var(--miu-surface-card); border: 1px solid var(--miu-hairline); border-radius: var(--miu-r-lg); box-shadow: var(--miu-shadow-card); overflow: hidden; }
 .item { border-bottom: 1px solid var(--miu-hairline-soft); }
 .item:last-child { border-bottom: none; }
 .item-head { display: block; width: 100%; text-align: left; background: none; border: none; font: inherit; color: inherit; padding: 13px 14px; cursor: pointer; }
@@ -49,7 +50,7 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
 .kv div { font-size: 13px; color: var(--miu-muted); }
 .kv b { display: block; margin-top: 1px; font-size: 14px; font-weight: 600; color: var(--miu-ink); }
 /* 가로로 넘치는 표: 가장자리 그림자(스크롤 힌트). 끝까지 밀면 그 쪽 그림자가 사라진다 */
-.mx-wrap { overflow-x: auto; margin-top: 12px; border-radius: var(--miu-r-lg); background:
+.mx-wrap { overflow-x: auto; margin-top: 12px; border: 1px solid var(--miu-hairline); border-radius: var(--miu-r-lg); box-shadow: var(--miu-shadow-card); background:
   linear-gradient(to right, var(--miu-surface-card) 30%, transparent) left center / 40px 100% no-repeat local,
   linear-gradient(to left, var(--miu-surface-card) 30%, transparent) right center / 40px 100% no-repeat local,
   linear-gradient(to right, rgba(20,20,19,.16), transparent) left center / 14px 100% no-repeat scroll,
@@ -70,7 +71,7 @@ table.mx { border-collapse: collapse; font-size: 13px; min-width: 100%; font-var
 .empty { text-align: center; padding: 40px 24px; color: var(--miu-muted); font-size: 14px; line-height: 1.6; }
 .hint { margin-top: 20px; font-size: 13px; color: var(--miu-muted); line-height: 1.7; }
 .up { color: var(--miu-up); } .down { color: var(--miu-down); }
-details.help { background: var(--miu-surface-card); border-radius: var(--miu-r-lg); margin-top: 14px; }
+details.help { background: var(--miu-surface-card); border: 1px solid var(--miu-hairline); border-radius: var(--miu-r-lg); box-shadow: var(--miu-shadow-card); margin-top: 14px; }
 details.help > summary { list-style: none; cursor: pointer; padding: 15px 16px; font-size: 15px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
 details.help > summary::-webkit-details-marker { display: none; }
 details.help > summary::after { content: '+'; font-size: 20px; color: var(--miu-muted); font-weight: 400; }
@@ -80,13 +81,14 @@ details.help[open] > summary::after { content: '−'; }
 .sub { margin: 14px 0 8px; font-family: var(--miu-serif); font-size: 15px; color: var(--miu-muted); }
 .chips { display: flex; gap: 8px; margin-top: 14px; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
 .chips::-webkit-scrollbar { display: none; }
-.bar { height: 6px; margin-top: 8px; border-radius: 3px; background: var(--miu-canvas); overflow: hidden; }
-.bar i { display: block; height: 100%; background: var(--miu-primary); opacity: .85; border-radius: 3px; }
+.bar { height: 6px; margin-top: 8px; border-radius: 3px; background: var(--miu-surface-soft); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--miu-chart-main); opacity: .9; border-radius: 3px; }
 </style>
-<script src="/miu-hub/shared/config.js?v=202612061316"></script>
+<script src="/miu-hub/shared/config.js?v=202612140407"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612061316"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612061316"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612140407"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612140407"></script>
+<script src="/miu-hub/shared/ui.js?v=202612140407"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
 <body>
@@ -96,7 +98,7 @@ details.help[open] > summary::after { content: '−'; }
     <i class="ph-bold ph-caret-left"></i>
   </a>
   <div class="miu-header-title">
-    <div class="miu-header-eyebrow">PURCHASE STATS</div>
+    <div class="miu-header-eyebrow">분석 › 사입 통계</div>
     <h1 class="miu-header-h1">사입 통계</h1>
   </div>
 </header>
@@ -519,7 +521,7 @@ async function exportXlsx() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
     a.download = `사입통계_${S.asOf}.xlsx`; a.click(); URL.revokeObjectURL(a.href);
-  } catch (e) { alert('엑셀 만들기 실패: ' + (e.message || e)); }
+  } catch (e) { window.miuToast('엑셀 만들기 실패: ' + (e.message || e), 'error'); }
   if (btn) { btn.disabled = false; btn.textContent = '엑셀 내보내기'; }
 }
 
