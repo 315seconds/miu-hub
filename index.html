@@ -19,6 +19,7 @@
 
 <style>
   .home-shell {
+    width: 100%;
     max-width: 600px;
     margin: 0 auto;
     padding: 14px 16px 24px;
@@ -199,7 +200,7 @@
     <a href="/miu-hub/" class="home-brand-link" aria-label="Market in U 홈">
       <img src="/miu-hub/shared/miu-symbol.png" alt="Market in U" class="home-brand-symbol">
     </a>
-    <span class="home-header-sep" aria-hidden="true"></span>
+    <span class="home-header-sep" id="role-sep" aria-hidden="true" hidden></span>
     <span class="home-header-role" id="role-badge" hidden></span>
     <span class="home-header-date" id="today-label"></span>
     <button type="button" class="miu-icon-btn" id="open-menu-btn" aria-label="전체 메뉴 및 검색" title="전체 메뉴 · 검색">
@@ -386,8 +387,10 @@
   function applyRoleShell(role) {
     menuCtx.role = role;
     const rb = document.getElementById('role-badge');
+    const rs = document.getElementById('role-sep');
     rb.textContent = window.miuRoles.ROLE_LABELS[role] || role;
     rb.hidden = false;
+    if (rs) rs.hidden = false;
     renderQuickGrid(role);
     window.miuRenderBottomNav(window.miuRoles.getBottomNav(role), 'home', openAllMenu);
   }

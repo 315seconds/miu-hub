@@ -20,6 +20,7 @@
 
   <style>
     .recv-shell {
+      width: 100%;
       max-width: 600px;
       margin: 0 auto;
       padding: 14px 16px 88px;
@@ -232,29 +233,30 @@
         return;
       }
       const cur = data[0];
-      const k = cur.business_days;
+      const k = Number(cur.business_days) || 0;
       document.getElementById('month-cmp').hidden = false;
       document.getElementById('cmp-sub').textContent = k > 0
         ? `세 달 모두 첫 ${k}입고일 기준 누적`
         : '이번 달 입고 기록이 아직 없습니다.';
 
-      const maxCnt = Math.max(1, ...data.map(r => Number(r.item_count) || 0));
+      const maxCnt = Math.max(1, ...data.map(r => Number(r.total) || 0));
+      const prevTotal = Number(data[1].total) || 0;
       document.getElementById('cmp-rows').innerHTML = data.map((r, idx) => {
-        const cnt = Number(r.item_count) || 0;
+        const cnt = Number(r.total) || 0;
         const pct = Math.round((cnt / maxCnt) * 100);
-        const ym = String(r.ym || '').split('-');
-        const mLabel = ym.length === 2 ? `${Number(ym[1])}월` : r.ym;
-        const range = r.last_date ? `${fmtMD(r.first_date || r.last_date)}~${fmtMD(r.last_date)}` : '';
+        const ms = String(r.month_start || '').split('-');
+        const mLabel = ms.length >= 2 ? `${Number(ms[1])}월` : (r.month_start || '');
+        const range = r.cutoff_date ? `~${fmtMD(r.cutoff_date)}` : '';
         let deltaHtml = '';
-        if (idx === 0 && Number(data[1].item_count) > 0) {
-          const d = deltaInfo(cnt, Number(data[1].item_count));
+        if (idx === 0 && k >= 3 && prevTotal > 0) {
+          const d = deltaInfo(cnt, prevTotal);
           deltaHtml = `<span class="cmp-delta ${d.dir}">${d.text}</span>`;
         }
         return `
           <div class="cmp-row ${idx === 0 ? 'cur' : ''}">
             <div class="cmp-label">${esc(mLabel)}${range ? `<small>${esc(range)}</small>` : ''}</div>
             <div class="cmp-bar"><div class="cmp-fill" style="width:${pct}%"></div></div>
-            <div class="cmp-val">${num(cnt)}${deltaHtml}</div>
+            <div class="cmp-val">${num(cnt)}벌${deltaHtml}</div>
           </div>`;
       }).join('');
     }
