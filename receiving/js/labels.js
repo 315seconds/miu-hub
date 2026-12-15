@@ -495,7 +495,7 @@ async function main() {
     dateInput.value = params.get("date") || localDateStr();
     const kioskBtn = document.getElementById("daily-kiosk-btn");
     const testItems = [
-      { isSeparator: true, prefix: "", operatorName: "김민욱", hangerNumber: "1" },
+      { isSeparator: true, prefix: "", operatorName: "김민우", hangerNumber: "1" },
       { isSeparator: true, prefix: "A", operatorName: "강현성", hangerNumber: "29" },
       { barcode: "A26999001", price: 26000, brand: "Customellow", category: "스웻셔츠", displayName: "Customellow 스웻셔츠" },
       { barcode: "A26999002", price: 24000, brand: "Cpgn studio", category: "스웻셔츠", displayName: "Cpgn studio 스웻셔츠" },
