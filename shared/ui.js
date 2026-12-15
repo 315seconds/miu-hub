@@ -134,6 +134,63 @@
     document.body.appendChild(nav);
   }
 
+  async function miuMountBottomNav(activeKey) {
+    const roles = global.miuRoles;
+    if (!roles) return;
+    for (let i = 0; i < 50 && global.MIU_PROFILE === undefined; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    const profile = global.MIU_PROFILE;
+    const sb = global.sb;
+    const menuCtx = {
+      rawRole: profile?.role || 'employee',
+      canLogistics: roles.MANAGER_NAMES.includes(profile?.name),
+      canCorrection: ['김민지', '최영훈', '황태훈'].includes(profile?.name),
+    };
+
+    // 직군 폴백에는 매장 직원 여부만 필요하다. 메뉴에서도 같은 요청을 재사용한다.
+    let manualRole;
+    function getManualRole() {
+      return manualRole ??= Promise.resolve(sb.rpc('store_manual_role')).catch(() => null);
+    }
+    if (!profile?.job_role) menuCtx.storeManualRole = (await getManualRole())?.data;
+    menuCtx.role = roles.resolveRole(profile, menuCtx);
+
+    async function loadMenu() {
+      const letter = (table) => sb.from(table).select('read_at')
+        .order('read_at', { nullsFirst: true }).limit(1);
+      const [manual, admin, weekly, sales, lost] = await Promise.allSettled([
+        getManualRole(),
+        sb.rpc('is_letter_admin'),
+        letter('weekly_letters'),
+        letter('sales_letters'),
+        menuCtx.rawRole === 'admin'
+          ? sb.from('lost_tag_items').select('reported_at').in('status', ['registered', 'received'])
+          : null,
+      ]);
+      menuCtx.storeManualRole = manual.value?.data;
+      menuCtx.isLetterAdmin = admin.value?.data === true;
+      menuCtx.hasWeeklyLetter = !!weekly.value?.data?.length;
+      menuCtx.unreadWeeklyLetter = menuCtx.hasWeeklyLetter && !weekly.value.data[0].read_at;
+      menuCtx.hasSalesLetter = !!sales.value?.data?.length;
+      menuCtx.unreadSalesLetter = menuCtx.hasSalesLetter && !sales.value.data[0].read_at;
+      const list = lost.value?.data || [];
+      if (list.length) {
+        const late = list.filter((r) => Date.now() - new Date(r.reported_at).getTime() > 7 * 86400000).length;
+        menuCtx.lostTagBadge = late ? `7일 초과 ${late} · 대기 ${list.length}` : `대기 ${list.length}`;
+        menuCtx.lostTagLate = late > 0;
+      }
+      return roles.getMenuGroups(menuCtx);
+    }
+
+    let menu;
+    async function openMenu() {
+      menu ??= loadMenu();
+      global.miuOpenMenuSheet(await menu);
+    }
+    global.miuRenderBottomNav(roles.getBottomNav(menuCtx.role), activeKey, openMenu);
+  }
+
   /** 전체 메뉴 · 빠른 검색 시트 */
   function miuOpenMenuSheet(groups) {
     const old = document.getElementById('miu-menu-overlay');
@@ -217,5 +274,6 @@
   global.miuConfirm = miuConfirm;
   global.miuRenderStepper = miuRenderStepper;
   global.miuRenderBottomNav = miuRenderBottomNav;
+  global.miuMountBottomNav = miuMountBottomNav;
   global.miuOpenMenuSheet = miuOpenMenuSheet;
 })(window);

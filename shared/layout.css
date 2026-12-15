@@ -1170,7 +1170,17 @@ small { font-size: max(var(--miu-fs-micro), 0.85em); }
 }
 
 /* ── Unified App Shell Bottom Navigation ── */
-body.miu-has-bnav { padding-bottom: calc(var(--miu-bottom-nav-h) + env(safe-area-inset-bottom) + 12px); }
+body.miu-has-bnav {
+  --miu-bnav-space: calc(var(--miu-bottom-nav-h) + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--miu-bnav-space) + 12px);
+}
+body.miu-has-bnav .miu-action-bar { bottom: var(--miu-bnav-space); }
+body.miu-has-bnav .miu-toast,
+body.miu-has-bnav #toast { bottom: calc(var(--miu-bnav-space) + 24px); }
+@media (min-width: 900px) {
+  body.miu-has-bnav { --miu-bnav-space: 0px; padding-bottom: 0; }
+  .miu-bnav { display: none !important; }
+}
 .miu-bnav {
   position: fixed;
   bottom: 0;

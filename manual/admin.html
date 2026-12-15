@@ -6,20 +6,20 @@
 <title>매장 업무 관리 — 마켓인유</title>
 <meta name="theme-color" content="#ffffff">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612150701">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612150701">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612150707">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612150707">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
-<link rel="stylesheet" href="/miu-hub/manual/manual.css?v=202612150701">
-<script src="/miu-hub/shared/config.js?v=202612150701"></script>
+<link rel="stylesheet" href="/miu-hub/manual/manual.css?v=202612150707">
+<script src="/miu-hub/shared/config.js?v=202612150707"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612150701"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612150701"></script>
-<script src="/miu-hub/shared/ui.js?v=202612150701"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612150707"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612150707"></script>
+<script src="/miu-hub/shared/ui.js?v=202612150707"></script>
 </head>
 <body>
 
 <header class="miu-header">
-  <a href="index.html" class="miu-header-back" aria-label="매장 업무로"><i class="ph-bold ph-caret-left"></i></a>
+  <a href="/miu-hub/" class="miu-header-back" aria-label="허브로" onclick="if(document.referrer && document.referrer.includes('/manual/')){history.back();return false;}"><i class="ph-bold ph-caret-left"></i></a>
   <div class="miu-header-title">
     <div class="miu-header-eyebrow">매장 › 체크리스트 현황</div>
     <h1 class="miu-header-h1">매장 업무 관리</h1>
@@ -29,7 +29,7 @@
 <div class="wrap wide" id="root"><div class="miu-loading"><span class="miu-spinner"></span> 불러오는 중…</div></div>
 <div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
 
-<script src="/miu-hub/manual/common.js?v=202612150701"></script>
+<script src="/miu-hub/manual/common.js?v=202612150707"></script>
 <script>
 const root = document.getElementById('root');
 let today = '', stores = [], allItems = [], articles = [];
