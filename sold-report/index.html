@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>판매 리포트 · 마켓인유</title>
+<title>일별 판매 내역 · 마켓인유</title>
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612150355">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612150355">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612150650">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612150650">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -255,10 +255,10 @@ body {
 }
 </style>
   <!-- auth-migration: 로그인 가드 -->
-  <script src="/miu-hub/shared/config.js?v=202612150355"></script>
+  <script src="/miu-hub/shared/config.js?v=202612150650"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/miu-hub/shared/supabase-client.js?v=202612150355"></script>
-  <script src="/miu-hub/shared/auth-guard.js?v=202612150355"></script>
+  <script src="/miu-hub/shared/supabase-client.js?v=202612150650"></script>
+  <script src="/miu-hub/shared/auth-guard.js?v=202612150650"></script>
 </head>
 <body>
 
@@ -267,7 +267,9 @@ body {
   <a href="/miu-hub/" class="miu-header-back" aria-label="허브로">
     <i class="ph-bold ph-caret-left"></i>
   </a>
-  <div class="miu-header-title">    <h1 class="miu-header-h1">판매 리포트</h1>
+  <div class="miu-header-title">
+    <div class="miu-header-eyebrow">분석 › 일별 판매 내역</div>
+    <h1 class="miu-header-h1">일별 판매 내역</h1>
   </div>
   <div class="miu-header-actions">
     <button class="miu-icon-btn" id="btn-prev" aria-label="전날">

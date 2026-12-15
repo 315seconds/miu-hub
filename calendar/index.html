@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>캘린더 · 마켓인유</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612150355">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612150355">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612150650">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612150650">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -408,72 +408,14 @@ body {
 }
 .btn-save:active { opacity: .85; }
 
-/* ── PIN 모달 ── */
-.pin-overlay {
-  display: none;
-  position: fixed; inset: 0;
-  background: rgba(0,0,0,0.5);
-  z-index: 200;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
-.pin-modal {
-  background: var(--surface);
-  border-radius: var(--r-xl);
-  padding: 32px 24px 24px;
-  width: 100%;
-  max-width: 300px;
-  text-align: center;
-}
-.pin-title    { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
-.pin-subtitle { font-size: 13px; color: var(--muted); margin-bottom: 28px; }
-.pin-dots     { display: flex; justify-content: center; gap: 12px; margin-bottom: 8px; }
-.pin-dot {
-  width: 11px; height: 11px;
-  border-radius: 50%;
-  border: 2px solid var(--line);
-  background: transparent;
-  transition: background .12s, border-color .12s;
-}
-.pin-dot.filled { background: var(--ink); border-color: var(--ink); }
-.pin-error { font-size: 13px; color: var(--miu-error-text); height: 20px; margin-bottom: 14px; }
-.pin-pad   { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 14px; }
-.pin-key {
-  background: var(--bg);
-  border: 1.5px solid var(--line);
-  border-radius: var(--r-md);
-  height: 52px;
-  font-size: 20px;
-  font-weight: 500;
-  cursor: pointer;
-  font-family: inherit;
-  color: var(--ink);
-  transition: background .1s;
-}
-.pin-key:active  { background: var(--line); }
-.pin-key-empty   { border: none !important; background: transparent !important; cursor: default; }
-.pin-key-del     { font-size: 16px; }
-.pin-cancel {
-  width: 100%;
-  background: none;
-  border: 1.5px solid var(--line);
-  border-radius: var(--r-md);
-  min-height: var(--miu-tap);
-  padding: 12px;
-  font-size: 14px;
-  cursor: pointer;
-  font-family: inherit;
-  color: var(--muted);
-}
-.pin-cancel:active { background: var(--bg); }
 </style>
   <!-- auth-migration: 로그인 가드 -->
-  <script src="/miu-hub/shared/config.js?v=202612150355"></script>
+  <script src="/miu-hub/shared/config.js?v=202612150650"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/miu-hub/shared/supabase-client.js?v=202612150355"></script>
-  <script src="/miu-hub/shared/auth-guard.js?v=202612150355"></script>
-<script src="/miu-hub/shared/ui.js?v=202612150355"></script>
+  <script src="/miu-hub/shared/supabase-client.js?v=202612150650"></script>
+  <script src="/miu-hub/shared/auth-guard.js?v=202612150650"></script>
+<script src="/miu-hub/shared/fmt.js?v=202612150650"></script>
+<script src="/miu-hub/shared/ui.js?v=202612150650"></script>
 </head>
 <body>
 
@@ -481,7 +423,9 @@ body {
   <a href="/miu-hub/" class="miu-header-back" aria-label="허브로">
     <i class="ph-bold ph-caret-left"></i>
   </a>
-  <div class="miu-header-title">    <h1 class="miu-header-h1">일정 캘린더</h1>
+  <div class="miu-header-title">
+    <div class="miu-header-eyebrow">비정기 작업 · 사무 › 일정 캘린더</div>
+    <h1 class="miu-header-h1">일정 캘린더</h1>
   </div>
 </header>
 
@@ -526,7 +470,7 @@ body {
       <button class="modal-close" onclick="closeDayModal()" aria-label="닫기"><i class="ph-bold ph-x"></i></button>
     </div>
     <div id="day-event-list"></div>
-    <button class="btn-add" id="day-add-btn">+ 일정 추가 (관리자)</button>
+    <button class="btn-add" id="day-add-btn" hidden><i class="ph-bold ph-plus"></i> 일정 추가</button>
   </div>
 </div>
 
@@ -558,37 +502,7 @@ body {
   </div>
 </div>
 
-<!-- PIN 모달 -->
-<div class="pin-overlay" id="pin-overlay" onclick="if(event.target===this)closePinModal()">
-  <div class="pin-modal">
-    <div class="pin-title">관리자 인증</div>
-    <div class="pin-subtitle">PIN 4자리를 입력해주세요</div>
-    <div class="pin-dots" id="pin-dots">
-      <span class="pin-dot"></span><span class="pin-dot"></span>
-      <span class="pin-dot"></span><span class="pin-dot"></span>
-    </div>
-    <div class="pin-error" id="pin-error"></div>
-    <div class="pin-pad">
-      <button class="pin-key" onclick="pinPress('1')">1</button>
-      <button class="pin-key" onclick="pinPress('2')">2</button>
-      <button class="pin-key" onclick="pinPress('3')">3</button>
-      <button class="pin-key" onclick="pinPress('4')">4</button>
-      <button class="pin-key" onclick="pinPress('5')">5</button>
-      <button class="pin-key" onclick="pinPress('6')">6</button>
-      <button class="pin-key" onclick="pinPress('7')">7</button>
-      <button class="pin-key" onclick="pinPress('8')">8</button>
-      <button class="pin-key" onclick="pinPress('9')">9</button>
-      <button class="pin-key pin-key-empty"></button>
-      <button class="pin-key" onclick="pinPress('0')">0</button>
-      <button class="pin-key pin-key-del" onclick="pinDel()" aria-label="지우기"><i class="ph-bold ph-backspace"></i></button>
-    </div>
-    <button class="pin-cancel" onclick="closePinModal()">취소</button>
-  </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase-client.js?v=202612150355"></script>
-<script src="js/app.js?v=202612150355"></script>
+<script src="js/app.js?v=202612150650"></script>
 <script>
   // 범례
   const legendEl = document.getElementById('legend');
@@ -597,8 +511,11 @@ body {
   });
 
   // 초기화
-  const now = new Date();
-  renderCalendar(now.getFullYear(), now.getMonth() + 1);
+  (async function initCalendar() {
+    while (window.MIU_PROFILE === undefined) await new Promise((resolve) => setTimeout(resolve, 100));
+    const now = new Date();
+    renderCalendar(now.getFullYear(), now.getMonth() + 1);
+  })();
 </script>
 </body>
 </html>

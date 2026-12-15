@@ -13,8 +13,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="마켓인유">
 
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612150355">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612150355">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612150650">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612150650">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 
 <style>
@@ -27,6 +27,15 @@
     flex-direction: column;
     gap: 14px;
   }
+  .upcoming[hidden] { display: none; }
+  .upcoming {
+    display: flex; align-items: center; gap: 8px; min-height: var(--miu-tap);
+    padding: 10px 12px; text-decoration: none;
+    font-size: 13px; color: var(--miu-body-strong); white-space: nowrap;
+  }
+  .upcoming-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .upcoming-more { color: var(--miu-muted); }
+  .quick-grid > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
   .home-grid { display: flex; flex-direction: column; gap: 14px; }
 
   .home-header-inner {
@@ -250,6 +259,7 @@
 </header>
 
 <main class="home-shell">
+  <a class="miu-card upcoming" id="upcoming" href="/miu-hub/calendar/" hidden></a>
   <div class="home-grid">
     <!-- 1. 오늘 처리할 것 (Action Queue) -->
     <section class="miu-card home-area-queue" aria-label="오늘 처리할 것">
@@ -324,13 +334,13 @@
   </div>
 </div>
 
-<script src="/miu-hub/shared/config.js?v=202612150355"></script>
+<script src="/miu-hub/shared/config.js?v=202612150650"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612150355"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612150355"></script>
-<script src="/miu-hub/shared/fmt.js?v=202612150355"></script>
-<script src="/miu-hub/shared/ui.js?v=202612150355"></script>
-<script src="/miu-hub/shared/roles.js?v=202612150355"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612150650"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612150650"></script>
+<script src="/miu-hub/shared/fmt.js?v=202612150650"></script>
+<script src="/miu-hub/shared/ui.js?v=202612150650"></script>
+<script src="/miu-hub/shared/roles.js?v=202612150650"></script>
 
 <script>
 (async function initHome() {
@@ -355,6 +365,7 @@
     role: 'logistics',
     rawRole: profile?.role || 'employee',
     canLogistics: false,
+    canCorrection: ['김민지', '최영훈', '황태훈'].includes(profile?.name),
     storeManualRole: null,
     isLetterAdmin: false,
     hasWeeklyLetter: false,
@@ -451,6 +462,27 @@
     window.miuRenderBottomNav(navItems, 'home', openAllMenu);
   }
 
+  (async function loadUpcoming() {
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
+    const day = 86400000;
+    const end = new Date(Date.parse(today) + 14 * day).toISOString().slice(0, 10);
+    const { data, count, error } = await window.sb.from('calendar_events')
+      .select('event_date,title', { count: 'exact' })
+      .gte('event_date', today).lte('event_date', end).order('event_date').limit(1);
+    if (error || !data?.length) return;
+    const { event_date, title } = data[0];
+    const days = (Date.parse(event_date) - Date.parse(today)) / day;
+    const strip = document.getElementById('upcoming');
+    strip.innerHTML = `
+      <span class="miu-chip primary">${days ? 'D-' + days : 'D-Day'}</span>
+      <span>${dateShort(event_date)}</span>
+      <span class="upcoming-title">${esc(title)}</span>
+      ${count > 1 ? `<span class="upcoming-more">외 ${num(count - 1)}건</span>` : ''}
+      <i class="ph-bold ph-caret-right" aria-hidden="true"></i>`;
+    strip.setAttribute('aria-label', '다가오는 일정 ' + strip.textContent.trim());
+    strip.hidden = false;
+  })();
+
   // 1) 어제 매출 카드 (기존 RPC 그대로 사용)
   (async function loadYesterdaySales() {
     const card = document.getElementById('sales-card');
@@ -531,7 +563,7 @@
     window.sb.rpc('store_manual_role'),
     window.sb.rpc('is_letter_admin'),
     window.sb.from('weekly_letters').select('id,subject_name,week_start,read_at').order('week_start', { ascending: false }),
-    window.sb.from('sales_letters').select('id,read_at').limit(60),
+    window.sb.from('sales_letters').select('id,read_at').order('read_at', { nullsFirst: true }).limit(1),
     window.sb.from('inventory_sessions').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
     window.sb.from('inventory_sessions').select('id,session_date,location').in('status', ['open', 'draft']).order('session_date', { ascending: false }).limit(3),
     profile?.role === 'admin'

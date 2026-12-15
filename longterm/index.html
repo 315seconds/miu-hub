@@ -3,17 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>장기재고 처리 — 마켓인유</title>
+<title>가격 수정 — 마켓인유</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612150355">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612150355">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612150650">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612150650">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="js/supabase-client.js?v=202612150355"></script>
+<script src="js/supabase-client.js?v=202612150650"></script>
 <style>
-/* ── tokens — WDS 기반, 마켓인유 오렌지 오버라이드 ── */
+/* ── 공통 토큰 ── */
 :root {
   --primary:        var(--miu-primary);
   --primary-active: var(--miu-primary-active);
@@ -29,7 +28,7 @@
   --success-text:   var(--miu-success-text);
   --canvas:         var(--miu-canvas);
   --canvas-soft:    var(--miu-canvas);
-  --surface-card:   var(--miu-canvas);
+  --surface-card:   var(--miu-surface-card);
   --surface-strong: var(--miu-surface-card);
   --error:          var(--miu-error);
   --warn:           var(--miu-warning);
@@ -39,12 +38,6 @@
   --blue-pastel:    var(--miu-surface-strong);
 }
 
-/* 홈화면 단독 가격수정 모드(?direct=1) — 장기재고 처리(코랄)와 구분되는 버건디 테마 */
-body.direct-mode {
-  --primary:        var(--miu-error);
-  --primary-active: var(--miu-error-text);
-}
-
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
@@ -52,6 +45,7 @@ body {
   color: var(--ink);
   font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   min-height: 100dvh;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -81,7 +75,7 @@ body {
   background: none; border: none; color: var(--primary);
   font-size: 14px; font-weight: 500; cursor: pointer; padding: 0 6px; min-height: var(--miu-tap); white-space: nowrap;
 }
-.page-title { font-family: var(--miu-serif); font-size: 20px; font-weight: 500; letter-spacing: -0.4px; color: var(--ink); }
+.page-title { font-family: var(--miu-serif); font-size: 20px; font-weight: 700; letter-spacing: -0.4px; color: var(--ink); }
 
 .scan-header {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -89,7 +83,7 @@ body {
   border-bottom: 1px solid var(--hairline);
   position: sticky; top: 0; z-index: 10; min-height: var(--miu-header-h);
 }
-.scan-header-left h2 { font-family: var(--miu-serif); font-size: 18px; font-weight: 500; letter-spacing: -0.3px; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scan-header-left h2 { font-family: var(--miu-serif); font-size: 18px; font-weight: 700; letter-spacing: -0.3px; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .scan-header-left p  { font-size: 13px; color: var(--muted); margin-top: 1px; }
 
 .hanger-bar {
@@ -100,7 +94,7 @@ body {
 .hanger-info { font-size: 13px; font-weight: 600; color: var(--body); }
 .hanger-done-btn {
   background: var(--ink); color: var(--canvas);
-  border: none; border-radius: 8px; padding: 0 16px; min-height: 40px;
+  border: none; border-radius: 10px; padding: 0 16px; min-height: 44px;
   font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;
 }
 .hanger-done-btn:disabled { opacity: 1; background: var(--miu-primary-disabled); color: var(--miu-muted); cursor: not-allowed; }
@@ -115,10 +109,10 @@ body {
   width: 100%;
   background: var(--canvas);
   border: 1px solid var(--hairline-strong);
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 11px 14px;
   color: var(--ink);
-  font-size: 15px;
+  font-size: 16px;
   font-family: inherit;
   outline: none;
 }
@@ -133,10 +127,10 @@ body {
   min-height: var(--miu-tap);
   background: var(--surface-card);
   border: 1px solid var(--hairline-strong);
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 11px 14px;
   color: var(--ink);
-  font-size: 15px;
+  font-size: 16px;
   font-family: inherit;
   outline: none;
   appearance: none;
@@ -155,7 +149,7 @@ body {
 
 /* ── buttons ── */
 .btn {
-  border: none; border-radius: 8px; padding: 11px 20px;
+  border: none; border-radius: 10px; padding: 11px 20px;
   font-size: 14px; font-weight: 600; cursor: pointer;
   font-family: inherit; transition: filter .12s;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -201,11 +195,10 @@ body {
   margin-top: 8px;
   font-size: 13px; color: var(--body);
 }
-.days-store { font-weight: 500; }
-.days-store.days-lt1 { color: var(--warn-text);  font-weight: 600; }
-.days-store.days-lt2 { color: var(--error-text); font-weight: 600; }
-.days-total { color: var(--muted); }
-.days-sep { color: var(--hairline-strong); font-size: 11px; }
+.days-text span { padding: 4px 7px; border-radius: 6px; background: var(--canvas); font-weight: 600; }
+.days-text .review { color: var(--error-text); background: color-mix(in srgb, var(--error) 10%, white); }
+.days-text .rotate { color: var(--warn-text); background: color-mix(in srgb, var(--warn) 18%, white); }
+.days-text .cooldown { color: var(--primary); background: var(--miu-primary-tint); }
 
 /* ── date pills ── */
 .date-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
@@ -230,13 +223,13 @@ body {
   background: var(--surface-card);
   border: 1px solid var(--hairline);
   border-left: 3px solid var(--hairline-strong);
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 14px 14px 12px 13px;
   margin-bottom: 8px;
   box-shadow: 0 1px 2px rgba(23,23,23,0.06), 0 1px 1px rgba(0,0,0,0.05);
 }
-.scan-card.card-lt1 { border-left-color: var(--warn);  background: color-mix(in srgb, var(--miu-warning) 12%, var(--miu-canvas)); }
-.scan-card.card-lt2 { border-left-color: var(--error); background: color-mix(in srgb, var(--miu-error) 8%, var(--miu-canvas)); }
+.scan-card.card-lt1 { border-left-color: var(--warn); }
+.scan-card.card-lt2 { border-left-color: var(--error); }
 .scan-card.card-err { opacity: .75; }
 
 /* card inner layout */
@@ -258,12 +251,12 @@ body {
   background: var(--surface-card);
   border: 1px solid var(--hairline);
   border-left: 3px solid var(--hairline-strong);
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 14px 14px 12px 13px; margin-bottom: 8px;
   cursor: pointer;
 }
-.proc-card.card-lt1 { border-left-color: var(--warn);  background: color-mix(in srgb, var(--miu-warning) 12%, var(--miu-canvas)); }
-.proc-card.card-lt2 { border-left-color: var(--error); background: color-mix(in srgb, var(--miu-error) 8%, var(--miu-canvas)); }
+.proc-card.card-lt1 { border-left-color: var(--warn); }
+.proc-card.card-lt2 { border-left-color: var(--error); }
 .proc-card input[type="checkbox"] {
   width: 24px; height: 24px; flex-shrink: 0; margin-top: 0;
   accent-color: var(--primary);
@@ -275,17 +268,18 @@ body {
 .item-card {
   background: var(--surface-card);
   border: 1px solid var(--hairline);
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 13px 14px; margin-bottom: 8px;
 }
 
 /* ── price inputs ── */
 .price-old { color: var(--muted); font-size: 14px; min-width: 64px; }
+.price-input, .bulk-input { min-height: 44px; }
 .price-input {
   background: var(--canvas);
   border: 1px solid var(--hairline-strong);
-  border-radius: 8px; padding: 7px 10px;
-  color: var(--ink); font-size: 15px; font-weight: 600;
+  border-radius: 10px; padding: 7px 10px;
+  color: var(--ink); font-size: 16px; font-weight: 600;
   width: 110px; text-align: right; font-family: inherit;
 }
 .price-input:focus { outline: none; border-color: var(--primary); }
@@ -293,7 +287,7 @@ body {
 .pct-quick-btn {
   background: var(--surface-card);
   border: 1px solid var(--hairline-strong);
-  border-radius: 8px; padding: 0 12px; min-height: 40px;
+  border-radius: 10px; padding: 0 12px; min-height: 44px;
   color: var(--primary); font-size: 13px; font-weight: 700;
   cursor: pointer; font-family: inherit;
 }
@@ -304,18 +298,18 @@ body {
 .mode-btn {
   flex: 1; background: var(--surface-card);
   border: 1px solid var(--hairline-strong);
-  border-radius: 8px; padding: 0 9px; min-height: 44px;
+  border-radius: 10px; padding: 0 9px; min-height: 44px;
   color: var(--body); font-size: 14px; font-weight: 500;
   cursor: pointer; font-family: inherit;
 }
 .mode-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
 
-.bulk-box { display: none; background: color-mix(in srgb, var(--miu-primary) 8%, var(--miu-canvas)); border: 1px solid color-mix(in srgb, var(--miu-primary) 25%, var(--miu-canvas)); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
+.bulk-box { display: none; background: color-mix(in srgb, var(--miu-primary) 8%, var(--miu-canvas)); border: 1px solid color-mix(in srgb, var(--miu-primary) 25%, var(--miu-canvas)); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
 .bulk-box.open { display: block; }
 .bulk-input {
   background: var(--surface-card);
   border: 1px solid var(--hairline-strong);
-  border-radius: 8px; padding: 7px 10px;
+  border-radius: 10px; padding: 7px 10px;
   color: var(--primary); font-size: 18px; font-weight: 700;
   width: 72px; text-align: center; font-family: inherit;
 }
@@ -335,7 +329,7 @@ body {
 
 /* ── section headers ── */
 .section-hd {
-  font-size: 12px; font-weight: 600; padding: 6px 0;
+  font-size: 13px; font-weight: 600; padding: 6px 0;
   margin-bottom: 8px; letter-spacing: 0.6px; text-transform: uppercase;
   border-bottom: 1px solid var(--hairline);
 }
@@ -346,7 +340,7 @@ body {
 .slack-notice {
   background: color-mix(in srgb, var(--miu-primary) 8%, var(--miu-canvas));
   border: 1px solid color-mix(in srgb, var(--miu-primary) 25%, var(--miu-canvas));
-  border-radius: 8px; padding: 12px 14px;
+  border-radius: 10px; padding: 12px 14px;
   font-size: 13px; color: var(--body); margin-bottom: 14px; line-height: 1.6;
 }
 .slack-notice strong { color: var(--primary); }
@@ -355,14 +349,14 @@ body {
 .success-box {
   background: color-mix(in srgb, var(--miu-success) 10%, var(--miu-canvas));
   border: 1px solid color-mix(in srgb, var(--miu-success) 35%, var(--miu-canvas));
-  border-radius: 12px; padding: 16px;
+  border-radius: 14px; padding: 16px;
 }
 
 /* ── move list ── */
 .move-list {
   background: var(--surface-card);
   border: 1px solid var(--hairline);
-  border-radius: 12px; overflow: hidden;
+  border-radius: 14px; overflow: hidden;
 }
 .move-item {
   display: flex; align-items: center; gap: 10px;
@@ -380,7 +374,7 @@ body {
 .modal-box {
   background: var(--surface-card);
   border: 1px solid var(--hairline);
-  border-radius: 12px; padding: 24px 20px;
+  border-radius: 14px; padding: 24px 20px;
   max-width: 340px; width: 100%;
   max-height: 80vh; overflow-y: auto;
   box-shadow: 0 4px 24px rgba(38,37,30,.08);
@@ -403,7 +397,7 @@ body {
 }
 
 /* ── helpers ── */
-.bc-text  { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: var(--ink); }
+.bc-text  { font-family: inherit; font-size: 13px; font-weight: 700; color: var(--ink); }
 .item-name{ font-size: 14px; font-weight: 600; color: var(--ink); margin: 4px 0 2px; }
 .meta     { font-size: 13px; color: var(--muted); line-height: 1.5; }
 .muted    { color: var(--muted); }
@@ -439,21 +433,62 @@ body {
   margin-bottom: 8px;
   background: var(--canvas);
   border: 1px solid var(--hairline-strong);
-  border-radius: 8px; padding: 3px;
+  border-radius: 10px; padding: 3px;
 }
 .input-tab {
   flex: 1; background: none; border: none;
-  border-radius: 6px; padding: 0; min-height: 40px;
+  border-radius: 6px; padding: 0; min-height: 44px;
   font-size: 14px; font-weight: 500; color: var(--muted);
   cursor: pointer; font-family: inherit; transition: all .12s;
 }
 .input-tab.active { background: var(--surface-card); color: var(--ink); font-weight: 600; }
+
+/* 가격 수정 설정 및 기준 가이드 */
+.setup { max-width: 640px; margin: auto; font-size: 14px; line-height: 1.55; word-break: keep-all; }
+.segments { display: grid; grid-template-columns: 1.2fr 1fr 1fr; padding: 4px; border-radius: 10px; background: var(--hairline); }
+.segments button { border: 0; border-radius: 6px; background: transparent; color: var(--body); font: inherit; font-size: 13px; font-weight: 600; min-height: 44px; cursor: pointer; }
+.segments [aria-pressed="true"] { background: var(--primary); color: white; }
+.panel { margin-top: 16px; background: var(--surface-card); border: 1px solid var(--hairline); border-radius: 14px; padding: 16px; }
+.store-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 700; }
+.store-heading span, .hint { color: var(--muted); font-size: 13px; font-weight: 400; }
+#criteria { border: 0; min-width: 0; }
+.note { padding: 12px; margin-top: 14px; background: var(--miu-primary-tint); border-radius: 10px; color: var(--primary); font-weight: 600; }
+summary, .exception { min-height: 44px; line-height: 44px; font-weight: 600; cursor: pointer; }
+.exception { display: flex; gap: 8px; align-items: center; }
+.exception input { width: 20px; height: 20px; accent-color: var(--primary); }
+.form-input[name="longDays"] { width: 80px; padding: 8px; }
+.form-input:disabled { background: var(--canvas); }
+.hint, .pairs input { margin-top: 6px; }
+.pairs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; font-size: 13px; }
+.setup .btn { margin-top: 16px; font-size: 16px; min-height: 48px; }
+.shortcuts { padding: 0 16px; }
+.shortcuts a { display: flex; gap: 10px; align-items: center; min-height: 52px; color: var(--body); text-decoration: none; font-weight: 600; }
+.shortcuts a + a { border-top: 1px solid var(--hairline); }
+.shortcuts i { color: var(--primary); font-size: 18px; }
+.shortcuts i:last-child { margin-left: auto; color: var(--muted); font-size: 14px; }
+#guide h2 { margin-top: 22px; font-size: 20px; }
+#guide h3 { font-size: 16px; margin-bottom: 8px; }
+#guide .pairs { margin-top: 14px; }
+.pairs .panel { margin: 0; padding: 12px; color: var(--body); }
+.pairs strong { display: block; color: var(--primary); font-size: 26px; }
+.bar, .legend { --fill: var(--miu-chart-main); font-size: 13px; color: var(--body); }
+.older { --fill: var(--miu-chart-sub); }
+.legend::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; background: var(--fill); }
+.bar { display: grid; align-items: center; grid-template-columns: 64px 1fr 46px; gap: 6px; margin-top: 12px; }
+.bar.older { margin-top: 2px; }
+.bar span { height: 12px; background: var(--canvas); border-radius: 6px; }
+.bar span::before { content: ""; display: block; background: var(--fill); width: var(--share); height: 100%; border-radius: inherit; }
+.bar b, .cumulative { text-align: right; }
+.cumulative { font-size: 13px; font-weight: 600; color: var(--primary); }
+.scan-header-left { min-width: 0; }
+#process-btn { flex-shrink: 0; padding-inline: 12px; }
+.action-bar .btn { flex: 1; padding-inline: 6px; }
 </style>
   <!-- auth-migration: 로그인 가드 -->
-  <script src="/miu-hub/shared/config.js?v=202612150355"></script>
+  <script src="/miu-hub/shared/config.js?v=202612150650"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/miu-hub/shared/supabase-client.js?v=202612150355"></script>
-  <script src="/miu-hub/shared/auth-guard.js?v=202612150355"></script>
+  <script src="/miu-hub/shared/supabase-client.js?v=202612150650"></script>
+  <script src="/miu-hub/shared/auth-guard.js?v=202612150650"></script>
 </head>
 <body>
 
@@ -463,36 +498,101 @@ body {
     <a href="/miu-hub/" class="miu-header-back" aria-label="허브로">
       <i class="ph-bold ph-caret-left"></i>
     </a>
-    <div class="miu-header-title">      <h1 class="miu-header-h1">장기재고 처리</h1>
+    <div class="miu-header-title">
+      <div class="miu-header-eyebrow">정기 작업 › 가격 수정</div>
+      <h1 class="miu-header-h1">가격 수정</h1>
     </div>
   </header>
-  <div class="content" style="padding-top:24px">
-    <div class="form-group">
-      <label class="form-label">매장 선택</label>
-      <select id="store-select" class="form-select">
+  <div class="content setup">
+    <div class="segments" role="group" aria-label="가격 수정 방식">
+      <button data-mode="filter" aria-pressed="true">기준으로 선별</button>
+      <button data-mode="direct" aria-pressed="false">바로 스캔</button>
+      <button data-mode="guide" aria-pressed="false">기준 가이드</button>
+    </div>
+    <form id="scan-form" class="panel">
+      <div class="store-heading">
+        <label for="store-select">매장 선택</label>
+        <span>담당자: <span id="operator-name">확인 중</span></span>
+      </div>
+      <select id="store-select" class="form-select" required>
         <option value="">로딩 중...</option>
       </select>
-    </div>
-    <div class="form-group">
-      <label class="form-label">담당자</label>
-      <select id="operator-input" class="form-select">
-        <option value="">로딩 중...</option>
-      </select>
-    </div>
-    <div class="form-group" id="threshold-group">
-      <label class="form-label">장기재고 기준일</label>
-      <div class="row-gap" style="margin-bottom:8px">
-        <input type="number" id="threshold-input" class="form-input" value="60" min="1" max="365" style="width:90px">
-        <span style="color:var(--error-text);font-size:14px;font-weight:600"><span class="dot" style="background:var(--error)"></span>가격변경</span>
+      <fieldset id="criteria">
+        <p id="preset" class="note"></p>
+        <details>
+          <summary>기준 세부 조정</summary>
+          <div class="pairs">
+            <label>입고 경과일 (일)<input type="number" class="form-input" name="threshold" value="60" min="1" required></label>
+            <label>매장 최소 체류일 (일)<input type="number" class="form-input" name="minStay" value="14" min="0" required></label>
+            <label>수정 쿨타임 (일)<input type="number" class="form-input" name="cooldownDays" value="30" min="0" required></label>
+            <label>순환 필요 체류일 (일)<input type="number" class="form-input" name="threshold2" value="30" min="1" placeholder="사용 안 함"></label>
+          </div>
+          <p class="hint">최소 체류일과 수정 쿨타임은 0으로, 순환 기준은 빈칸으로 두면 해당 조건을 끕니다.</p>
+          <label class="exception"><input type="checkbox" name="exception" checked>초장기 예외</label>
+          입고 <input type="number" class="form-input" name="longDays" aria-label="초장기 예외 일수" value="120" min="1" required>일 이상은 매장 체류일 무관하게 포함
+          <p class="hint">초장기 재고도 최근 수정 제외 기준을 적용합니다.</p>
+        </details>
+      </fieldset>
+      <p id="direct-info" class="note" hidden>입고일과 최근 수정일에 관계없이 스캔한 물건을 모두 선택합니다.</p>
+      <button class="btn btn-primary btn-block" id="start-btn" disabled><i class="ph-bold ph-barcode"></i>스캔 시작</button>
+    </form>
+    <section id="guide" hidden>
+      <h2>데이터로 본 우리 매장 판매 속도</h2>
+      <p class="hint">운영 DB 기준 · 2026.04.01 ~ 2026.12.15</p>
+      <div class="pairs">
+        <div class="panel">입고 후 판매 중위<strong>21일</strong>판매 22,538건</div>
+        <div class="panel">60일 내 누적 판매<strong>81.5%</strong>입고일 기준</div>
+        <div class="panel">이동 후 14일 내 판매<strong>70.7%</strong>입고 90일 미만</div>
+        <div class="panel">할인 후 판매 중위<strong>29일</strong>할인 6,225벌</div>
       </div>
-      <div class="row-gap">
-        <input type="number" id="threshold2-input" class="form-input" placeholder="선택" min="1" max="365" style="width:90px">
-        <span style="color:var(--warn-text);font-size:14px;font-weight:600"><span class="dot" style="background:var(--warn)"></span>순환필요 <span style="font-weight:400;color:var(--muted)">(선택)</span></span>
-      </div>
-    </div>
-    <button class="btn btn-primary btn-block" id="start-btn">스캔 시작</button>
-    <a href="labels.html?daily=1" class="btn btn-block" style="margin-top:24px;background:var(--surface-card);border:1.5px solid var(--hairline-strong);color:var(--body);text-decoration:none"><i class="ph-bold ph-printer"></i> 오늘 수정 일괄출력</a>
-    <a href="../receiving/price-change-log.html" class="btn btn-block" style="margin-top:10px;background:var(--surface-card);border:1.5px solid var(--hairline-strong);color:var(--body);text-decoration:none"><i class="ph-bold ph-clock-counter-clockwise"></i> 가격수정 이력 확인</a>
+      <article class="panel">
+        <h3>입고 후 며칠 만에 팔릴까?</h3>
+        <p class="hint">판매된 옷의 구간별 비중</p>
+        <div class="bar">0~14일<span style="--share:38.4%"></span><b>38.4%</b></div>
+        <div class="bar">15~30일<span style="--share:23.2%"></span><b>23.2%</b></div>
+        <div class="bar">31~60일<span style="--share:19.9%"></span><b>19.9%</b></div>
+        <p class="cumulative">누적 81.5%</p>
+        <div class="bar">61~90일<span style="--share:8.2%"></span><b>8.2%</b></div>
+        <p class="cumulative">누적 89.7%</p>
+        <div class="bar">91~120일<span style="--share:4.6%"></span><b>4.6%</b></div>
+        <div class="bar">121일+<span style="--share:5.5%"></span><b>5.5%</b></div>
+        <p class="note">팔리는 옷의 81.5%가 60일 안에 팔립니다. 60일이 지나면 가격 검토 시점입니다.</p>
+      </article>
+      <article class="panel">
+        <h3>새 매장으로 옮기면 며칠 만에 팔릴까?</h3>
+        <p class="legend">입고 90일 미만 · 16,048건 · 중위 7일</p>
+        <p class="legend older">입고 90일 이상 · 2,218건 · 중위 20일</p>
+        <div class="bar">7일 내<span style="--share:50.8%"></span><b>50.8%</b></div>
+        <div class="bar older">7일 내<span style="--share:28.4%"></span><b>28.4%</b></div>
+        <div class="bar">14일 내<span style="--share:70.7%"></span><b>70.7%</b></div>
+        <div class="bar older">14일 내<span style="--share:44.3%"></span><b>44.3%</b></div>
+        <div class="bar">30일 내<span style="--share:88.8%"></span><b>88.8%</b></div>
+        <div class="bar older">30일 내<span style="--share:59.0%"></span><b>59.0%</b></div>
+        <p class="note">입고 90일 미만인 옷 기준으로, 새 매장에 온 옷은 2주 안에 70.7%가 팔립니다. 14일은 제값으로 지켜보고, 30일이 지나면 다른 매장으로 순환하세요.</p>
+      </article>
+      <article class="panel">
+        <h3>가격을 깎으면 언제 반응이 올까?</h3>
+        <p class="hint">6,225벌 기준 · 할인 후 판매 중위 29일</p>
+        <div class="bar">30일 내<span style="--share:52.1%"></span><b>52.1%</b></div>
+        <div class="bar">47일 내<span style="--share:75%"></span><b>75%</b></div>
+        <p class="note">할인 효과 확인에 약 30일이 걸립니다. 최근 30일 내 수정한 옷은 중복 할인을 막아주세요.</p>
+      </article>
+      <article class="panel">
+        <h3>현재 매장 재고 나이 분포</h3>
+        <p class="hint">활성 매장 9,334벌 · 입고일 기준</p>
+        <div class="bar">30일 미만<span style="--share:12.4%"></span><b>12.4%</b></div>
+        <div class="bar">30~59일<span style="--share:14.6%"></span><b>14.6%</b></div>
+        <div class="bar">60~89일<span style="--share:9.2%"></span><b>9.2%</b></div>
+        <div class="bar">90~119일<span style="--share:9.4%"></span><b>9.4%</b></div>
+        <div class="bar">120일+<span style="--share:54.3%"></span><b>54.3%</b></div>
+        <p class="note">매장 재고의 절반 이상(54.3%)이 120일 이상입니다. 입고일만 보면 너무 많이 걸리므로 쿨타임·매장 체류일과 함께 선별합니다.</p>
+      </article>
+      <button id="guide-start" class="btn btn-primary btn-block">이 기준으로 바로 스캔하기 <i class="ph-bold ph-arrow-right"></i></button>
+    </section>
+    <nav class="panel shortcuts">
+      <a href="labels.html?daily=1"><i class="ph-bold ph-printer"></i>오늘 수정 일괄출력<i class="ph-bold ph-caret-right"></i></a>
+      <a href="../receiving/price-change-log.html"><i class="ph-bold ph-clock-counter-clockwise"></i>가격수정 이력 확인<i class="ph-bold ph-caret-right"></i></a>
+    </nav>
   </div>
 </div>
 
@@ -548,6 +648,6 @@ body {
 <!-- STEP 4B: 이동복사 -->
 <div id="step-move" style="display:none" class="content"></div>
 
-<script src="js/app.js?v=202612150355"></script>
+<script src="js/app.js?v=202612150650"></script>
 </body>
 </html>

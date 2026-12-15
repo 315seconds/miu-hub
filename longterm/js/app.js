@@ -79,8 +79,7 @@ function normalizeBarcode(input) {
 
 const S = {
   store: '',
-  threshold: 60,
-  threshold2: null,   // optional second tier (rotation warning)
+  rules: null,
   operator: '',
   items: new Map(),    // barcode → itemData
   selected: new Set(),
@@ -99,20 +98,77 @@ function showStep(id) {
 
 // ── STEP 1: 설정 ─────────────────────────────────────────────────────────────
 
-async function initSetup() {
-  const forceDirect = new URLSearchParams(location.search).get('direct') === '1';
-  if (forceDirect) {
-    document.body.classList.add('direct-mode');
-    document.getElementById('threshold-group').style.display = 'none';
-    const h1 = document.querySelector('#step-setup .miu-header-h1');
-    if (h1) h1.textContent = '가격 수정';
-  }
+function classify({ totalDays, daysInStore, lastPriceChange }, rules) {
+  if (!rules) return { tier: 0, cooldownExcluded: false };
+  const { threshold, minStay, cooldownDays, longDays, threshold2 } = rules;
+  const candidate = (totalDays >= threshold && daysInStore >= minStay)
+    || (longDays !== null && totalDays >= longDays);
+  const cooldownExcluded = candidate && lastPriceChange != null && lastPriceChange.daysAgo < cooldownDays;
+  const tier = candidate && !cooldownExcluded ? 2
+    : threshold2 !== null && daysInStore >= threshold2 ? 1 : 0;
+  return { tier, cooldownExcluded };
+}
 
+async function initSetup(restored = false) {
+  const form = document.getElementById('scan-form');
+  const fields = form.elements;
+  const criteria = document.getElementById('criteria');
   const sel = document.getElementById('store-select');
+  const modes = document.querySelectorAll('[data-mode]');
+  function selectMode(mode) {
+    modes.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode)));
+    form.hidden = mode === 'guide';
+    criteria.hidden = criteria.disabled = mode !== 'filter';
+    document.getElementById('direct-info').hidden = mode !== 'direct';
+    document.getElementById('guide').hidden = mode !== 'guide';
+  }
+  modes.forEach(btn => btn.onclick = () => selectMode(btn.dataset.mode));
+  const direct = restored ? S.directMode : new URLSearchParams(location.search).get('direct') === '1';
+  selectMode(direct ? 'direct' : 'filter');
+
+  function readRules() {
+    return {
+      threshold: fields.threshold.valueAsNumber,
+      minStay: fields.minStay.valueAsNumber,
+      cooldownDays: fields.cooldownDays.valueAsNumber,
+      longDays: fields.exception.checked ? fields.longDays.valueAsNumber : null,
+      threshold2: fields.threshold2.value === '' ? null : fields.threshold2.valueAsNumber,
+    };
+  }
+  function updatePreset() {
+    fields.longDays.disabled = !fields.exception.checked;
+    const r = readRules();
+    const parts = [`입고 ${r.threshold}일`];
+    if (r.minStay) parts.push(`매장 ${r.minStay}일`);
+    if (r.cooldownDays) parts.push(`최근 ${r.cooldownDays}일 수정 제외`);
+    if (r.longDays) parts.push(`${r.longDays}일 체류 예외`);
+    if (r.threshold2) parts.push(`순환 ${r.threshold2}일`);
+    document.getElementById('preset').textContent = criteria.querySelector('input:invalid')
+      ? '기준 일수를 확인해 주세요.' : parts.join(' · ');
+  }
+  if (restored && S.rules) {
+    for (const [key, value] of Object.entries(S.rules)) {
+      if (key !== 'longDays' || value !== null) fields[key].value = value ?? '';
+    }
+    fields.exception.checked = S.rules.longDays !== null;
+  }
+  criteria.oninput = updatePreset;
+  criteria.addEventListener('invalid', () => criteria.querySelector('details').open = true, true);
+  updatePreset();
+  document.getElementById('guide-start').onclick = () => {
+    criteria.querySelectorAll('input').forEach(input => {
+      if (input.type === 'checkbox') input.checked = input.defaultChecked;
+      else input.value = input.defaultValue;
+    });
+    selectMode('filter');
+    updatePreset();
+    window.scrollTo(0, 0);
+    sel.focus();
+  };
+
   sel.innerHTML = '<option value="">로딩 중...</option>';
-  const opSel = document.getElementById('operator-input');
-  // 담당자는 고르지 않고 로그인한 계정 이름으로 고정한다. (서버도 같은 이름으로 기록한다)
-  miuSetFixedName(opSel, await miuLoginName());
+  S.operator = await miuLoginName();
+  document.getElementById('operator-name').textContent = S.operator || '이름 미등록';
 
   const { data: locs, error } = await sb.from('locations').select('name').eq('is_active', true).in('kind', ['store', 'warehouse']).order('name');
   if (error || !locs?.length) {
@@ -121,40 +177,24 @@ async function initSetup() {
   sel.innerHTML = '<option value="">매장을 선택하세요</option>' +
     locs.map(l => `<option value="${escapeHtml(l.name)}">${escapeHtml(l.name)}</option>`).join('');
 
-  function startScan({ direct = false } = {}) {
-    const store = sel.value;
-    const operator = opSel.value;
-    if (!store) { appAlert('매장을 선택해주세요.'); return; }
-    if (!operator) { appAlert('계정에 이름이 설정돼 있지 않아요. 관리자에게 요청해 주세요.'); return; }
-    if (direct) {
-      S.store = store; S.threshold = 60; S.threshold2 = null;
-      S.operator = operator; S.directMode = true;
-    } else {
-      const threshold = parseInt(document.getElementById('threshold-input').value) || 60;
-      const t2raw = parseInt(document.getElementById('threshold2-input').value);
-      const threshold2 = t2raw > 0 ? t2raw : null;
-      if (threshold2 !== null && threshold2 >= threshold) {
-        appAlert('순환필요 기준일은 가격변경 기준일보다 작아야 합니다.'); return;
-      }
-      S.store = store; S.threshold = threshold; S.threshold2 = threshold2;
-      S.operator = operator; S.directMode = false;
-    }
+  if (restored) sel.value = S.store;
+  document.getElementById('start-btn').disabled = false;
+  form.onsubmit = e => {
+    e.preventDefault();
+    if (!S.operator) { appAlert('계정에 이름이 설정돼 있지 않아요. 관리자에게 요청해 주세요.'); return; }
+    S.store = sel.value;
+    S.directMode = criteria.disabled;
+    S.rules = S.directMode ? null : readRules();
     S.items = new Map(); S.selected = new Set(); S.currentHanger = 1;
     showStep('scan');
     initScanStep();
-  }
-
-  document.getElementById('start-btn').onclick = () => startScan({ direct: forceDirect });
+  };
 }
 
 // ── STEP 2: 스캔 ─────────────────────────────────────────────────────────────
 
 function initScanStep() {
-  const labelSuffix = S.directMode
-    ? '직접 가격수정'
-    : S.threshold2 !== null
-      ? `기준 순환필요 ${S.threshold2}일 / 가격변경 ${S.threshold}일`
-      : `기준 ${S.threshold}일`;
+  const labelSuffix = S.directMode ? '바로 스캔' : '기준으로 선별';
   document.getElementById('scan-store-label').textContent = `${S.store} · ${labelSuffix}`;
   renderScanList();
 
@@ -238,7 +278,7 @@ async function addItemToScan(barcode) {
   renderScanList();
 
   try {
-    const [{ data: item, error }, { data: moves }, { data: priceHistory }] = await Promise.all([
+    const [{ data: item, error }, { data: moves, error: moveError }, { data: priceHistory, error: priceError }] = await Promise.all([
       sb.from('inventory_items')
         .select('price,brand,category,product_name,location,created_at,status')
         .eq('barcode', barcode).maybeSingle(),
@@ -256,6 +296,7 @@ async function addItemToScan(barcode) {
       S.items.set(barcode, { barcode, notFound: true, hangerNumber }); renderScanList(); return;
     }
 
+    if (moveError || priceError) throw new Error('이동·가격 수정 이력 조회 실패 · 삭제 후 다시 스캔해 주세요.');
     const currentLoc = item.location || S.store;
     let arrivalStr = item.created_at;
     if (moves?.length) {
@@ -268,7 +309,7 @@ async function addItemToScan(barcode) {
     const daysInStore = daysDiff(arrivalStr);
     const totalDays   = daysDiff(item.created_at);
     const lastChange = priceHistory?.[0] ?? null;
-    S.items.set(barcode, {
+    const entry = {
       barcode,
       hangerNumber,
       price: item.price || 0,
@@ -278,17 +319,16 @@ async function addItemToScan(barcode) {
       arrivalDate: arrivalStr,
       daysInStore,
       totalDays,
-      tier: daysInStore >= S.threshold ? 2
-          : S.threshold2 !== null && daysInStore >= S.threshold2 ? 1
-          : 0,
       locMismatch: !!(item.location && item.location !== S.store),
       status: item.status,
       lastPriceChange: lastChange ? {
         oldPrice: lastChange.old_price,
         newPrice: lastChange.new_price,
+        changedAt: lastChange.changed_at,
         daysAgo: daysDiff(lastChange.changed_at),
       } : null,
-    });
+    };
+    S.items.set(barcode, { ...entry, ...classify(entry, S.rules) });
   } catch(e) {
     S.items.set(barcode, { barcode, error: e.message, hangerNumber });
   }
@@ -305,6 +345,18 @@ function updateHangerBar() {
   document.getElementById('hanger-done-btn').disabled = curCount === 0;
 }
 
+function itemMeta(item) {
+  const change = item.lastPriceChange;
+  return `<div class="days-text">
+    <span>입고 ${item.totalDays}일</span>
+    <span>매장 ${item.daysInStore}일</span>
+    <span>${change ? `수정 ${change.daysAgo}일 전` : '미수정'}</span>
+    ${item.tier === 2 ? '<span class="review">가격 수정 대상</span>' : ''}
+    ${item.tier === 1 ? '<span class="rotate">순환 필요</span>' : ''}
+    ${item.cooldownExcluded ? `<span class="cooldown">최근 수정(${change.daysAgo}일 전) · 쿨타임 제외</span>` : ''}
+  </div>`;
+}
+
 function renderScanList() {
   const all = [...S.items.values()];
   const valid = all.filter(i => !i.loading && !i.notFound && !i.error);
@@ -312,8 +364,8 @@ function renderScanList() {
   if (!S.directMode) {
     const t2Count = valid.filter(i => i.tier === 2).length;
     const t1Count = valid.filter(i => i.tier === 1).length;
-    if (t2Count) alertParts.push(`가격변경 ${t2Count}개`);
-    if (t1Count) alertParts.push(`순환필요 ${t1Count}개`);
+    if (t2Count) alertParts.push(`가격 수정 ${t2Count}개`);
+    if (t1Count) alertParts.push(`순환 필요 ${t1Count}개`);
   }
 
   document.getElementById('scan-count').textContent =
@@ -332,7 +384,6 @@ function renderScanList() {
     const soldTag = item.status==='sold' ? '<span class="sold-tag">판매됨</span>' : '';
 
     const tierCls = item.tier === 2 ? ' card-lt2' : item.tier === 1 ? ' card-lt1' : '';
-    const daysCls  = item.tier === 2 ? ' days-lt2' : item.tier === 1 ? ' days-lt1' : '';
     return `<div class="scan-card${tierCls}">
       <div class="card-top">
         <div class="card-main">
@@ -347,17 +398,13 @@ function renderScanList() {
         <div class="card-right">${rm}</div>
       </div>
       <div class="card-price">${item.price.toLocaleString()}<span class="unit">원</span></div>
-      <div class="days-text">
-        <span class="days-store${daysCls}">여기온지 ${item.daysInStore}일 됐어요</span>
-        <span class="days-sep">·</span>
-        <span class="days-total">안팔린지 ${item.totalDays}일째 😢</span>
-      </div>
+      ${itemMeta(item)}
       <div class="date-row">
         <span class="date-pill date-initial">최초입고 ${fmtDate(item.createdAt)}</span>
         <span class="date-pill date-arrival">이 매장 ${fmtDate(item.arrivalDate)}</span>
       </div>
       ${item.locMismatch ? `<div class="loc-warn"><i class="ph-bold ph-warning"></i> 기록된 위치는 <strong>${escapeHtml(item.location)}</strong> — 이동 누락 확인 필요</div>` : ''}
-      ${item.lastPriceChange ? `<div class="price-history"><i class="ph-bold ph-trend-down"></i> ${item.lastPriceChange.oldPrice.toLocaleString()}원 → ${item.lastPriceChange.newPrice.toLocaleString()}원으로 수정한 지 ${item.lastPriceChange.daysAgo}일 지났습니다</div>` : ''}
+      ${item.lastPriceChange ? `<div class="price-history"><i class="ph-bold ph-trend-down"></i> ${item.lastPriceChange.oldPrice.toLocaleString()}원 → ${item.lastPriceChange.newPrice.toLocaleString()}원</div>` : ''}
     </div>`;
   }).join('') || '<div class="empty-msg">바코드를 스캔하면 여기에 표시됩니다</div>';
 
@@ -389,24 +436,24 @@ function initProcessStep() {
   </div>`;
 
   if (t2.length) {
-    html += `<div class="section-hd red-hd"><span class="dot" style="background:var(--error)"></span>가격변경 ${t2.length}개 (${S.threshold}일 초과)</div>`;
+    html += `<div class="section-hd red-hd"><span class="dot" style="background:var(--error)"></span>가격 수정 대상 ${t2.length}개</div>`;
     html += t2.map(i => processCard(i)).join('');
   }
   if (t1.length) {
     const gap = t2.length ? 'margin-top:12px' : '';
-    html += `<div class="section-hd" style="color:var(--warn-text);${gap}"><span class="dot" style="background:var(--warn)"></span>순환필요 ${t1.length}개 (${S.threshold2}일 초과)</div>`;
+    html += `<div class="section-hd" style="color:var(--warn-text);${gap}"><span class="dot" style="background:var(--warn)"></span>순환 필요 ${t1.length}개</div>`;
     html += t1.map(i => processCard(i)).join('');
   }
   if (ok.length) {
     const gap = (t2.length || t1.length) ? 'margin-top:12px' : '';
-    html += `<div class="section-hd green-hd" style="${gap}">🟢 정상 ${ok.length}개</div>`;
+    html += `<div class="section-hd" style="${gap}">${S.directMode ? '바로 스캔' : '그 외'} ${ok.length}개</div>`;
     html += ok.map(i => processCard(i)).join('');
   }
 
   html += `<div class="action-bar">
     <span id="sel-count" class="sel-count">${S.selected.size}개 선택됨</span>
-    <button class="btn btn-price" id="goto-price" ${S.selected.size?'':'disabled'}>💰 가격수정</button>
-    <button class="btn btn-move"  id="goto-move"  ${S.selected.size?'':'disabled'}>📦 이동복사</button>
+    <button class="btn btn-primary" id="goto-price" ${S.selected.size?'':'disabled'}><i class="ph-bold ph-tag"></i>가격 수정</button>
+    <button class="btn btn-secondary"  id="goto-move"  ${S.selected.size?'':'disabled'}><i class="ph-bold ph-copy"></i>이동복사</button>
   </div>`;
 
   const el = document.getElementById('step-process');
@@ -427,7 +474,6 @@ function initProcessStep() {
 function processCard(item) {
   const chk = S.selected.has(item.barcode) ? 'checked' : '';
   const tierCls = item.tier === 2 ? ' card-lt2' : item.tier === 1 ? ' card-lt1' : '';
-  const daysCls  = item.tier === 2 ? ' days-lt2' : item.tier === 1 ? ' days-lt1' : '';
   return `<label class="proc-card${tierCls}">
     <input type="checkbox" class="proc-cb" data-bc="${escapeHtml(item.barcode)}" ${chk}>
     <div class="proc-info">
@@ -436,11 +482,7 @@ function processCard(item) {
         <span class="bc-text">${escapeHtml(item.barcode)}</span>
       </div>
       <div class="card-price" style="margin-top:8px">${item.price.toLocaleString()}<span class="unit">원</span></div>
-      <div class="days-text">
-        <span class="days-store${daysCls}">여기온지 ${item.daysInStore}일 됐어요</span>
-        <span class="days-sep">·</span>
-        <span class="days-total">안팔린지 ${item.totalDays}일째 😢</span>
-      </div>
+      ${itemMeta(item)}
       <div class="date-row">
         <span class="date-pill date-initial">최초입고 ${fmtDate(item.createdAt)}</span>
         <span class="date-pill date-arrival">이 매장 ${fmtDate(item.arrivalDate)}</span>
@@ -482,7 +524,7 @@ function initPriceStep() {
 
   html += groups.map(g => `
     <div class="hanger-group">
-      <div class="section-hd">🏷 ${g.hangerNumber}번 행거 · ${g.indices.length}개</div>
+      <div class="section-hd"><i class="ph-bold ph-tag"></i> ${g.hangerNumber}번 행거 · ${g.indices.length}개</div>
       <div class="mode-bar">
         <button class="mode-btn active" data-hanger="${g.hangerNumber}" data-mode="individual">개별 수정</button>
         <button class="mode-btn" data-hanger="${g.hangerNumber}" data-mode="bulk-pct">일괄 % 수정</button>
@@ -524,14 +566,14 @@ function initPriceStep() {
       }).join('')}
     </div>`).join('');
 
-  html += `<button class="btn btn-price btn-block" id="price-apply" style="margin-top:16px"><i class="ph-bold ph-check"></i> 수정 적용하기</button>
+  html += `<button class="btn btn-primary btn-block" id="price-apply" style="margin-top:16px"><i class="ph-bold ph-check"></i> 수정 적용하기</button>
   <div class="modal-overlay" id="price-modal">
     <div class="modal-box">
       <div style="font-weight:700;margin-bottom:12px"><i class="ph-bold ph-warning"></i> 가격 수정 확인</div>
       <div id="price-summary" class="modal-msg"></div>
       <div style="display:flex;gap:8px;margin-top:16px">
         <button class="btn btn-outline flex-1" id="price-cancel">취소</button>
-        <button class="btn btn-price flex-1" id="price-confirm">수정 적용</button>
+        <button class="btn btn-primary flex-1" id="price-confirm">수정 적용</button>
       </div>
     </div>
   </div>
@@ -541,8 +583,8 @@ function initPriceStep() {
       <div id="bulk-notice" class="muted" style="display:none;margin-bottom:12px;font-size:13px">
         일괄 할인된 물건에는 <strong>해당 %가 표시된 스티커</strong>를 기존 바코드 위에 붙여주세요.
       </div>
-      <button class="btn btn-green btn-block" id="zpl-btn" style="display:none"><i class="ph-bold ph-printer"></i> 수정된 라벨 ZPL 다운로드</button>
-      <button class="btn btn-kiosk btn-block" id="kiosk-btn" style="margin-top:8px">📥 키오스크 업로드 파일 다운로드</button>
+      <button class="btn btn-primary btn-block" id="zpl-btn" style="display:none"><i class="ph-bold ph-printer"></i> 수정된 라벨 ZPL 다운로드</button>
+      <button class="btn btn-secondary btn-block" id="kiosk-btn" style="margin-top:8px"><i class="ph-bold ph-download-simple"></i> 키오스크 업로드 파일 다운로드</button>
       <div id="kiosk-status" class="muted" style="font-size:12px;text-align:center;margin-top:6px"></div>
     </div>
   </div>`;
@@ -641,7 +683,7 @@ function openPriceConfirm() {
 
 async function submitPriceChanges() {
   const btn = document.getElementById('price-confirm');
-  btn.disabled = true; btn.textContent = '⏳ 처리 중...';
+  btn.disabled = true; btn.textContent = '처리 중...';
   const changes = getChanges();
   try {
     const now = Date.now();
@@ -663,11 +705,16 @@ async function submitPriceChanges() {
     // 로컬 캐시 업데이트
     changes.forEach(c => {
       const item = S.items.get(c.barcode);
-      if (item) { item.price = c.newPrice; S.items.set(c.barcode, item); }
+      if (item) {
+        item.price = c.newPrice;
+        item.lastPriceChange = { oldPrice: c.oldPrice, newPrice: c.newPrice, changedAt: now, daysAgo: 0 };
+        Object.assign(item, classify(item, S.rules));
+      }
       const orig = S.priceOriginal.find(p => p.barcode===c.barcode);
       if (orig) orig.oldPrice = c.newPrice;
     });
 
+    saveState();
     const done = document.getElementById('price-done');
     done.style.display = 'block';
     done.scrollIntoView({ behavior:'smooth', block:'center' });
@@ -675,7 +722,7 @@ async function submitPriceChanges() {
     // 완료 후 뒤로가기 → 홈(매장선택)으로
     const backBtn = document.getElementById('price-back');
     backBtn.textContent = '← 홈으로';
-    backBtn.onclick = () => { clearSavedState(); S.items = new Map(); showStep('setup'); initSetup(); };
+    backBtn.onclick = () => { clearSavedState(); S.items = new Map(); showStep('setup'); };
 
     if (Object.values(S.priceModeByHanger).some(m => m === 'bulk-pct')) {
       document.getElementById('bulk-notice').style.display = 'block';
@@ -733,7 +780,7 @@ function initMoveStep() {
         <span class="muted">${escapeHtml(i.displayName)}</span>
       </div>`).join('')}
     </div>
-    <button class="btn btn-move btn-block" id="copy-btn" style="margin-top:16px"><i class="ph-bold ph-clipboard-text"></i> 바코드 클립보드 복사</button>
+    <button class="btn btn-secondary btn-block" id="copy-btn" style="margin-top:16px"><i class="ph-bold ph-clipboard-text"></i> 바코드 클립보드 복사</button>
     <div id="copy-status" style="display:none;color:var(--miu-success-text);text-align:center;margin-top:8px;font-size:13px">
       <i class="ph-bold ph-check"></i> 복사됨! 이동앱에서 붙여넣기 하세요.
     </div>`;
@@ -760,8 +807,7 @@ function saveState() {
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
     store: S.store,
     operator: S.operator,
-    threshold: S.threshold,
-    threshold2: S.threshold2,
+    rules: S.rules,
     directMode: S.directMode,
     currentHanger: S.currentHanger,
     items,
@@ -776,11 +822,20 @@ function loadSavedState() {
     if (!data.store) return false;
     S.store = data.store;
     S.operator = data.operator || '';
-    S.threshold = data.threshold || 60;
-    S.threshold2 = data.threshold2 ?? null;
     S.directMode = data.directMode ?? false;
+    // 구버전 세션은 입고일·체류일 구분이 없었으므로 새 기본 기준으로 다시 판정한다.
+    S.rules = S.directMode ? null : data.rules ?? {
+      threshold: data.threshold ?? 60, minStay: 14, cooldownDays: 30, longDays: 120, threshold2: data.threshold2 ?? 30,
+    };
     S.currentHanger = data.currentHanger || 1;
     S.items = new Map(data.items || []);
+    for (const item of S.items.values()) {
+      if (item.error || item.notFound) continue;
+      item.totalDays = daysDiff(item.createdAt);
+      item.daysInStore = daysDiff(item.arrivalDate);
+      if (item.lastPriceChange?.changedAt) item.lastPriceChange.daysAgo = daysDiff(item.lastPriceChange.changedAt);
+      Object.assign(item, classify(item, S.rules));
+    }
     return true;
   } catch(e) {
     return false;
@@ -795,7 +850,7 @@ function clearSavedState() {
 
 document.addEventListener('DOMContentLoaded', () => {
   if (loadSavedState() && S.store) {
-    document.body.classList.toggle('direct-mode', S.directMode);
+    initSetup(true);
     showStep('scan');
     initScanStep();
   } else {

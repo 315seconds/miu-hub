@@ -1,5 +1,3 @@
-const ADMIN_PIN = '1357';
-
 const HOLIDAYS = {
   // 2025
   '2025-01-01': '신정',
@@ -76,53 +74,7 @@ function typeColor(type) {
 
 let currentYear, currentMonth;
 let allEvents = [];
-let adminUnlocked = false;
-
-// ── PIN ──────────────────────────────────────────────
-let pinBuffer = '';
-let pinCallback = null;
-
-function requireAdmin(callback) {
-  if (adminUnlocked) { callback(); return; }
-  pinBuffer = '';
-  pinCallback = callback;
-  document.getElementById('pin-overlay').style.display = 'flex';
-  renderPinDots();
-}
-
-function pinPress(digit) {
-  if (pinBuffer.length >= 4) return;
-  pinBuffer += digit;
-  renderPinDots();
-  if (pinBuffer.length === 4) setTimeout(checkPin, 150);
-}
-
-function pinDel() {
-  pinBuffer = pinBuffer.slice(0, -1);
-  renderPinDots();
-  document.getElementById('pin-error').textContent = '';
-}
-
-function renderPinDots() {
-  document.querySelectorAll('.pin-dot').forEach((d, i) => d.classList.toggle('filled', i < pinBuffer.length));
-}
-
-function checkPin() {
-  if (pinBuffer === ADMIN_PIN) {
-    adminUnlocked = true;
-    closePinModal();
-    if (pinCallback) pinCallback();
-  } else {
-    document.getElementById('pin-error').textContent = '핀 번호가 틀렸습니다';
-    pinBuffer = '';
-    renderPinDots();
-  }
-}
-
-function closePinModal() {
-  document.getElementById('pin-overlay').style.display = 'none';
-  pinBuffer = '';
-}
+const canEdit = () => window.MIU_PROFILE?.role === 'admin';
 
 // ── 데이터 로드 ──────────────────────────────────────
 async function loadEvents(year, month) {
@@ -130,7 +82,7 @@ async function loadEvents(year, month) {
   const lastDay = new Date(year, month, 0).getDate();
   const to   = `${year}-${String(month).padStart(2,'0')}-${String(lastDay).padStart(2,'0')}`;
 
-  const { data, error } = await sb
+  const { data, error } = await window.sb
     .from('calendar_events')
     .select('*')
     .gte('event_date', from)
@@ -236,7 +188,9 @@ function openDayModal(dateStr, events) {
 
   renderDayEvents(dateStr, events);
 
-  document.getElementById('day-add-btn').onclick = () => requireAdmin(() => openEventForm(dateStr));
+  const add = document.getElementById('day-add-btn');
+  add.hidden = !canEdit();
+  add.onclick = canEdit() ? () => openEventForm(dateStr) : null;
   document.getElementById('day-modal-overlay').style.display = 'flex';
 }
 
@@ -250,14 +204,14 @@ function renderDayEvents(dateStr, events) {
     <div class="day-event-item">
       <span class="day-event-dot" style="background:${typeColor(ev.event_type)}"></span>
       <div class="day-event-body">
-        <div class="day-event-title">${ev.title}</div>
-        ${ev.note ? `<div class="day-event-note">${ev.note}</div>` : ''}
-        <div class="day-event-type">${ev.event_type}</div>
+        <div class="day-event-title">${window.miuFmt.esc(ev.title)}</div>
+        ${ev.note ? `<div class="day-event-note">${window.miuFmt.esc(ev.note)}</div>` : ''}
+        <div class="day-event-type">${window.miuFmt.esc(ev.event_type)}</div>
       </div>
-      <div class="day-event-actions">
-        <button class="btn-icon" onclick="requireAdmin(()=>openEventForm('${dateStr}','${ev.id}'))" aria-label="수정"><i class="ph-bold ph-pencil-simple"></i></button>
-        <button class="btn-icon" onclick="requireAdmin(()=>deleteEvent('${ev.id}','${dateStr}'))" aria-label="삭제"><i class="ph-bold ph-trash"></i></button>
-      </div>
+      ${canEdit() ? `<div class="day-event-actions">
+        <button class="btn-icon" onclick="openEventForm('${dateStr}','${ev.id}')" aria-label="수정"><i class="ph-bold ph-pencil-simple"></i></button>
+        <button class="btn-icon" onclick="deleteEvent('${ev.id}','${dateStr}')" aria-label="삭제"><i class="ph-bold ph-trash"></i></button>
+      </div>` : ''}
     </div>
   `).join('');
 }
@@ -268,6 +222,7 @@ function closeDayModal() {
 
 // ── 이벤트 폼 모달 ────────────────────────────────────
 function openEventForm(dateStr, editId = null) {
+  if (!canEdit()) return;
   const existing = editId ? allEvents.find(e => e.id === editId) : null;
 
   document.getElementById('form-modal-title').textContent = existing ? '일정 수정' : '일정 추가';
@@ -289,6 +244,7 @@ function closeFormModal() {
 }
 
 async function saveEvent(dateStr, editId) {
+  if (!canEdit()) return;
   const title = document.getElementById('form-title').value.trim();
   const type  = document.getElementById('form-type').value;
   const note  = document.getElementById('form-note').value.trim();
@@ -299,9 +255,9 @@ async function saveEvent(dateStr, editId) {
 
   let error;
   if (editId) {
-    ({ error } = await sb.from('calendar_events').update(payload).eq('id', editId));
+    ({ error } = await window.sb.from('calendar_events').update(payload).eq('id', editId));
   } else {
-    ({ error } = await sb.from('calendar_events').insert(payload));
+    ({ error } = await window.sb.from('calendar_events').insert(payload));
   }
 
   if (error) { window.miuToast('저장 실패: ' + error.message, 'error'); return; }
@@ -314,8 +270,9 @@ async function saveEvent(dateStr, editId) {
 }
 
 async function deleteEvent(id, dateStr) {
+  if (!canEdit()) return;
   if (!await window.miuConfirm({ title: '일정 삭제', message: '이 일정을 삭제할까요?', confirmText: '삭제', danger: true })) return;
-  const { error } = await sb.from('calendar_events').delete().eq('id', id);
+  const { error } = await window.sb.from('calendar_events').delete().eq('id', id);
   if (error) { window.miuToast('삭제 실패: ' + error.message, 'error'); return; }
   await renderCalendar(currentYear, currentMonth);
   const updated = allEvents.filter(e => e.event_date === dateStr);

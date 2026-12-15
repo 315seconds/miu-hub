@@ -1,0 +1,15 @@
+#letter-tabs {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 12px;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+#letter-tabs .miu-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  padding: 0 4px;
+  text-decoration: none;
+}

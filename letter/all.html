@@ -6,8 +6,8 @@
 <title>지난주 판매 전체 — 마켓인유</title>
 <meta name="theme-color" content="#ffffff">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612150355">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612150355">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612150650">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612150650">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 <style>
 :root {
@@ -67,10 +67,11 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
 .sheet .ref.none { color: var(--miu-muted); }
 .sheet .bc { margin-top: 14px; font-size: 13px; color: var(--miu-body); font-family: var(--miu-mono); }
 </style>
-<script src="/miu-hub/shared/config.js?v=202612150355"></script>
+<link rel="stylesheet" href="/miu-hub/letter/tabs.css?v=202612150650">
+<script src="/miu-hub/shared/config.js?v=202612150650"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612150355"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612150355"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612150650"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612150650"></script>
 </head>
 <body>
 
@@ -83,6 +84,8 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
     <h1 class="miu-header-h1" id="h1">지난주 판매 전체</h1>
   </div>
 </header>
+<nav id="letter-tabs" aria-label="레터 전환" data-current="weekly" hidden></nav>
+<script src="/miu-hub/letter/tabs.js?v=202612150650"></script>
 
 <div class="wrap" id="root"><div class="miu-loading"><span class="miu-spinner"></span> 불러오는 중…</div></div>
 
