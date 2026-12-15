@@ -420,12 +420,11 @@ function renderScanList() {
 
 function initProcessStep() {
   const all = [...S.items.values()].filter(i => !i.loading && !i.notFound && !i.error);
-  const t2  = all.filter(i => i.tier === 2).sort((a,b) => b.daysInStore - a.daysInStore);
-  const t1  = all.filter(i => i.tier === 1).sort((a,b) => b.daysInStore - a.daysInStore);
-  const ok  = all.filter(i => i.tier === 0).sort((a,b) => b.daysInStore - a.daysInStore);
+  const t2  = all.filter(i => i.tier === 2);
+  const t1  = all.filter(i => i.tier === 1);
+  const ok  = all.filter(i => i.tier === 0);
 
-  // directMode: 전체 선택, 일반 모드: tier2(가격변경) 자동 선택
-  // 선택 목록 자체는 스캔한 순서(all 기준)를 유지 — 화면 표시용 t2/t1/ok만 daysInStore 순 정렬
+  // directMode: 전체 선택, 일반 모드: tier2(가격변경) 자동 선택 — 스캔 순서 그대로 유지
   S.selected = S.directMode
     ? new Set(all.map(i => i.barcode))
     : new Set(all.filter(i => i.tier === 2).map(i => i.barcode));
@@ -501,10 +500,14 @@ function updateProcActions() {
 
 function initPriceStep() {
   S.priceModeByHanger = {};
-  S.priceOriginal = [...S.selected].map(bc => {
-    const item = S.items.get(bc);
-    return { barcode: bc, oldPrice: item?.price||0, displayName: item?.displayName||bc, hangerNumber: item?.hangerNumber ?? 1 };
-  });
+  S.priceOriginal = [...S.items.values()]
+    .filter(item => S.selected.has(item.barcode))
+    .map(item => ({
+      barcode: item.barcode,
+      oldPrice: item.price || 0,
+      displayName: item.displayName || item.barcode,
+      hangerNumber: item.hangerNumber ?? 1,
+    }));
 
   // 행거번호가 바뀌는 지점마다 새 그룹 시작(스캔 순서상 행거번호는 항상 비내림차순이라 인접 그룹핑으로 충분)
   // — 행거별로 수정방식(개별/일괄%/일괄동일가)을 따로 고를 수 있도록 그룹 단위로 렌더링한다.
@@ -766,8 +769,8 @@ function downloadKioskFile() {
 // ── STEP 4B: 이동 복사 ───────────────────────────────────────────────────────
 
 function initMoveStep() {
-  const barcodes = [...S.selected];
-  const items = barcodes.map(bc => S.items.get(bc)).filter(Boolean);
+  const items = [...S.items.values()].filter(i => S.selected.has(i.barcode));
+  const barcodes = items.map(i => i.barcode);
 
   document.getElementById('step-move').innerHTML = `
     <div class="page-header">
