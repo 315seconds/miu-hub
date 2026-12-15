@@ -35,7 +35,9 @@
   window.MIU_USER = data.session.user;
 
   // 프로필(role · job_role 포함) 비동기 로드 — window.MIU_PROFILE 로 접근
-  window.sb.from('profiles').select('*')
+  const labelTest = path.endsWith('/receiving/labels.html') && new URLSearchParams(window.location.search).get('test') === '1';
+  if (labelTest) window.MIU_PROFILE = null;
+  else window.sb.from('profiles').select('*')
     .eq('id', data.session.user.id).single()
     .then(({ data: profile }) => { window.MIU_PROFILE = profile || null; })
     .catch(() => { window.MIU_PROFILE = null; });

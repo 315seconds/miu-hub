@@ -3,8 +3,8 @@
 // NAME_H: GFA 캔버스 높이(1줄), NAME_H2: 2줄일 때 높이
 // GAP1/2/3: 블록 사이 여백. Y 좌표는 콘텐츠 총 높이 기준으로 매 아이템마다 동적으로 계산해 라벨 내에서 중앙정렬한다.
 const ZPL_CONFIGS = {
-  online:    { LW: 472, LH: 354, NAME_H: 48, NAME_H2: 90, GAP1: 8, GAP2: 10, GAP3: 8, H_BC: 130, F_PRICE: 72, F_BCNUM: 34, BC_BY: 3 },
-  logistics: { LW: 320, LH: 240, NAME_H: 33, NAME_H2: 61, GAP1: 5, GAP2:  7, GAP3: 5, H_BC:  88, F_PRICE: 49, F_BCNUM: 23, BC_BY: 2 },
+  online:    { LW: 472, LH: 354, PAD_L: 6, PAD_R: 6, NAME_H: 48, NAME_H2: 76, GAP1: 8, GAP2: 10, GAP3: 8, H_BC: 130, H_BC2: 106, F_PRICE: 72, F_BCNUM: 34, BC_BY: 3 },
+  logistics: { LW: 320, LH: 240, PAD_L: 36, PAD_R: 12, NAME_H: 33, NAME_H2: 50, GAP1: 5, GAP2: 7, GAP3: 5, H_BC: 88, H_BC2: 70, F_PRICE: 49, F_BCNUM: 23, BC_BY: 2 },
 };
 let ZPL = ZPL_CONFIGS.online;
 
@@ -34,63 +34,54 @@ function _pixelsToGFA(canvas, W, H) {
 }
 
 // Canvas로 텍스트를 비트맵 → ZPL ^GFA 변환
-// 반환: { gfa: "^GFA,...", h: 실제사용높이 }
-function nameToGFA(text, boxH = ZPL.NAME_H, boxH2 = ZPL.NAME_H2) {
+function nameToGFA(text, { boxH = ZPL.NAME_H, boxH2 = ZPL.NAME_H2, forceLines, preferredLines } = {}) {
   const W = ZPL.LW;
+  const safeW = W - ZPL.PAD_L - ZPL.PAD_R;
+  const centerX = ZPL.PAD_L + safeW / 2;
   const BASE_FONT = Math.round(boxH * 0.78);
   const MIN_FONT  = Math.round(BASE_FONT * 0.55);
   const FONT_FAM  = '"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
-
-  // 1줄 폰트 자동 축소
-  const c1 = document.createElement("canvas");
-  c1.width = W; c1.height = boxH;
-  const ctx1 = c1.getContext("2d");
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  const ctx = canvas.getContext("2d");
 
   let fontSize = BASE_FONT;
-  ctx1.font = `700 ${fontSize}px ${FONT_FAM}`;
-  while (ctx1.measureText(text).width > W - 8 && fontSize > MIN_FONT) {
+  ctx.font = `700 ${fontSize}px ${FONT_FAM}`;
+  while (!forceLines && fontSize > MIN_FONT && ctx.measureText(text).width > safeW) {
     fontSize -= 1;
-    ctx1.font = `700 ${fontSize}px ${FONT_FAM}`;
+    ctx.font = `700 ${fontSize}px ${FONT_FAM}`;
   }
 
-  // 축소해도 넘치면 2줄 분리
-  if (ctx1.measureText(text).width > W - 8) {
-    const words = text.split(" ");
-    let best = Math.ceil(words.length / 2);
-    // 공백 기준 가운데 나누기
-    let line1 = words.slice(0, best).join(" ");
-    let line2 = words.slice(best).join(" ");
-    if (!line2) { line1 = text.slice(0, Math.ceil(text.length / 2)); line2 = text.slice(Math.ceil(text.length / 2)); }
-
-    const H2 = boxH2;
-    const lineH = Math.floor(H2 / 2);
-    const c2 = document.createElement("canvas");
-    c2.width = W; c2.height = H2;
-    const ctx2 = c2.getContext("2d");
-    ctx2.fillStyle = "#fff"; ctx2.fillRect(0, 0, W, H2);
-    ctx2.fillStyle = "#000";
-
-    let fs2 = BASE_FONT;
-    ctx2.font = `700 ${fs2}px ${FONT_FAM}`;
-    const maxW = Math.max(ctx2.measureText(line1).width, ctx2.measureText(line2).width);
-    if (maxW > W - 8) {
-      fs2 = Math.max(MIN_FONT, Math.floor(fs2 * (W - 8) / maxW));
+  const twoLines = !!forceLines || ctx.measureText(text).width > safeW;
+  const h = twoLines ? boxH2 : boxH;
+  const lineH = twoLines ? Math.floor(h / 2) : h;
+  let lines = [text];
+  if (twoLines) {
+    lines = forceLines || preferredLines;
+    if (!lines) {
+      const words = text.split(" ");
+      const mid = Math.ceil(words.length / 2);
+      const half = Math.ceil(text.length / 2);
+      lines = words.length > 1
+        ? [words.slice(0, mid).join(" "), words.slice(mid).join(" ")]
+        : [text.slice(0, half), text.slice(half)];
     }
-    ctx2.font = `700 ${fs2}px ${FONT_FAM}`;
-    ctx2.textAlign = "center"; ctx2.textBaseline = "middle";
-    ctx2.fillText(line1, W / 2, lineH * 0.5);
-    ctx2.fillText(line2, W / 2, lineH * 1.5);
-    return { gfa: _pixelsToGFA(c2, W, H2), h: H2 };
+    // 두 줄이 겹치지 않도록 줄 높이부터 제한한 뒤 긴 쪽에 맞춰 함께 축소한다.
+    let fs2 = Math.min(BASE_FONT, Math.round(lineH * 0.82));
+    ctx.font = `700 ${fs2}px ${FONT_FAM}`;
+    const maxW = Math.max(...lines.map(line => ctx.measureText(line).width));
+    if (maxW > safeW) fs2 = Math.max(1, Math.floor(fs2 * safeW / maxW));
+    fontSize = fs2;
   }
 
-  ctx1.fillStyle = "#fff"; ctx1.fillRect(0, 0, W, boxH);
-  ctx1.fillStyle = "#000";
-  ctx1.font = `700 ${fontSize}px ${FONT_FAM}`;
-  ctx1.textAlign = "center"; ctx1.textBaseline = "middle";
-  ctx1.fillText(text, W / 2, boxH / 2);
-  return { gfa: _pixelsToGFA(c1, W, boxH), h: boxH };
+  canvas.height = h;
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, h);
+  ctx.fillStyle = "#000";
+  ctx.font = `700 ${fontSize}px ${FONT_FAM}`;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  lines.forEach((line, i) => ctx.fillText(line, centerX, lineH * (i + 0.5), safeW));
+  return { gfa: _pixelsToGFA(canvas, W, h), h, twoLines };
 }
-
 
 // Code 128 바코드 너비 추정 → 라벨 중앙 정렬 X 계산
 function calcBarcodeX(barcodeStr) {
@@ -125,9 +116,10 @@ function generateZpl(items) {
     if (item.isSeparator) {
       const hnum = sanitizeZpl(item.hangerNumber);
       if (item.operatorName) {
-        const label = `${item.prefix ? sanitizeZpl(item.prefix) + " · " : ""}${sanitizeZpl(item.operatorName)} · ${hnum}번 행거`;
-        const boxH = Math.round(ZPL.LH * 0.5);
-        const { gfa, h } = nameToGFA(label, boxH, boxH);
+        const line1 = item.prefix ? `${sanitizeZpl(item.prefix)} · ${sanitizeZpl(item.operatorName)}` : sanitizeZpl(item.operatorName);
+        const line2 = `${hnum}번 행거`;
+        const boxH = Math.round(ZPL.LH * 0.56);
+        const { gfa, h } = nameToGFA(`${line1} ${line2}`, { boxH, boxH2: boxH, forceLines: [line1, line2] });
         const y = Math.max(0, Math.floor((ZPL.LH - h) / 2));
         lines.push("^XA", "^LH0,0", `^PW${ZPL.LW}`, `^LL${ZPL.LH}`, `^FO0,${y}${gfa}^FS`, "^XZ", "");
       } else {
@@ -150,10 +142,15 @@ function generateZpl(items) {
     const hasKorean = /[ㄱ-ㅎ가-힣]/.test(displayName);
 
     // 상품명 비트맵/텍스트 준비 (실제 사용 높이 nameH만 먼저 계산, Y좌표는 아래서 일괄 계산)
+    const safeW = ZPL.LW - ZPL.PAD_L - ZPL.PAD_R;
+    let barcodeH = ZPL.H_BC;
     let nameGfa = null, nameAscii = null, nameH = 0;
     if (displayName) {
       if (hasKorean) {
-        const { gfa, h } = nameToGFA(displayName);
+        const { gfa, h, twoLines } = nameToGFA(displayName, {
+          preferredLines: item.brand && item.category ? [item.brand, item.category] : undefined,
+        });
+        if (twoLines) barcodeH = ZPL.H_BC2;
         nameGfa = gfa;
         nameH = h;
       } else {
@@ -163,22 +160,22 @@ function generateZpl(items) {
     }
 
     // 콘텐츠 총 높이 기준으로 Y좌표를 동적 계산해 라벨(LH) 내에서 상하 중앙정렬
-    const totalH = nameH + ZPL.GAP1 + ZPL.F_PRICE + ZPL.GAP2 + ZPL.H_BC + ZPL.GAP3 + ZPL.F_BCNUM;
+    const totalH = nameH + ZPL.GAP1 + ZPL.F_PRICE + ZPL.GAP2 + barcodeH + ZPL.GAP3 + ZPL.F_BCNUM;
     const yName  = Math.max(0, Math.floor((ZPL.LH - totalH) / 2));
     const yPrice = yName  + nameH        + ZPL.GAP1;
     const yBc    = yPrice + ZPL.F_PRICE  + ZPL.GAP2;
-    const yBcNum = yBc    + ZPL.H_BC     + ZPL.GAP3;
+    const yBcNum = yBc    + barcodeH     + ZPL.GAP3;
 
     const nameCmd = nameGfa
       ? `^FO0,${yName}${nameGfa}^FS`
       : nameAscii
-        ? `^FO0,${yName}^A0N,${ZPL.NAME_H},${ZPL.NAME_H}^FB${ZPL.LW},1,0,C^FD${nameAscii}^FS`
+        ? `^FO${ZPL.PAD_L},${yName}^A0N,${ZPL.NAME_H},${ZPL.NAME_H}^FB${safeW},1,0,C^FD${nameAscii}^FS`
         : "";
 
     // ^BCN은 ^FB 중앙정렬 미지원 → 모듈 수 기반으로 X 직접 계산
     const bcLines = barcode
       ? [
-          `^FO${calcBarcodeX(barcode)},${yBc}^BY${ZPL.BC_BY}^BCN,${ZPL.H_BC},N,N,N,A^FD${barcode}^FS`,
+          `^FO${calcBarcodeX(barcode)},${yBc}^BY${ZPL.BC_BY}^BCN,${barcodeH},N,N,N,A^FD${barcode}^FS`,
           `^FO0,${yBcNum}^A0N,${ZPL.F_BCNUM},${ZPL.F_BCNUM}^FB${ZPL.LW},1,0,C^FD${barcode}^FS`,
         ]
       : [];
@@ -332,6 +329,7 @@ async function buildItemsFromBarcodes(barcodes) {
     items.push({
       barcode: bc,
       price: isFinite(Number(row.price)) ? Number(row.price) : 0,
+      brand: row.brand, category: row.category,
       displayName: buildDisplayName(row.brand, row.category, row.product_name, bc),
     });
   }
@@ -397,8 +395,8 @@ function renderPreview(items) {
   grid.innerHTML = items.map((item, idx) => {
     if (item.isSeparator) {
       if (item.operatorName) {
-        const text = `${item.prefix ? item.prefix + " · " : ""}${item.operatorName} · ${item.hangerNumber}번 행거`;
-        return `<div class="label-separator"><div class="sep-num sep-num-op">${escapeHtml(text)}</div></div>`;
+        const text = `${item.prefix ? item.prefix + " · " : ""}${item.operatorName}`;
+        return `<div class="label-separator"><div class="sep-num sep-num-op">${escapeHtml(text)}<br>${escapeHtml(String(item.hangerNumber))}번 행거</div></div>`;
       }
       return `<div class="label-separator"><div class="sep-num">${escapeHtml(String(item.hangerNumber))}</div></div>`;
     }
@@ -485,7 +483,8 @@ async function main() {
   const params = new URLSearchParams(location.search);
   const sessionId = params.get("session_id");
   const barcodesParam = params.get("barcodes");
-  const isDaily = params.get("daily") === "1";
+  const isTest = params.get("test") === "1";
+  const isDaily = params.get("daily") === "1" || isTest;
 
   const zebraBtn = document.getElementById("zebra-btn");
   let items, notFound = [], sess = null, hangerIds = [];
@@ -494,8 +493,33 @@ async function main() {
     document.getElementById("daily-controls").style.display = "flex";
     const dateInput = document.getElementById("daily-date");
     dateInput.value = params.get("date") || localDateStr();
+    const kioskBtn = document.getElementById("daily-kiosk-btn");
+    const testItems = [
+      { isSeparator: true, prefix: "", operatorName: "김민욱", hangerNumber: "1" },
+      { isSeparator: true, prefix: "A", operatorName: "강현성", hangerNumber: "29" },
+      { barcode: "A26999001", price: 26000, brand: "Customellow", category: "스웻셔츠", displayName: "Customellow 스웻셔츠" },
+      { barcode: "A26999002", price: 24000, brand: "Cpgn studio", category: "스웻셔츠", displayName: "Cpgn studio 스웻셔츠" },
+      { barcode: "A26999003", price: 26000, brand: "New Balance", category: "스웻셔츠", displayName: "New Balance 스웻셔츠" },
+    ];
+    let loadId = 0;
+
+    function loadTest() {
+      loadId++;
+      items = testItems;
+      hangerIds = [];
+      kioskBtn.disabled = true;
+      document.getElementById("header-title").textContent = "테스트 라벨";
+      document.getElementById("header-sub").textContent = "총 5장 · 출력 기록은 저장되지 않습니다. 조회를 누르면 실제 입고 목록으로 돌아갑니다.";
+      renderPreview(items);
+      bindDailyPrintButtons();
+    }
 
     async function loadDaily() {
+      const id = ++loadId;
+      items = [];
+      zebraBtn.onclick = null;
+      kioskBtn.disabled = true;
+      renderPreview(items);
       const dateStr = dateInput.value || localDateStr();
       const includePrinted = document.getElementById("daily-include-printed").checked;
       document.getElementById("header-title").textContent = `오늘 입고 일괄출력 — ${dateStr}`;
@@ -503,7 +527,9 @@ async function main() {
       document.getElementById("not-found-box").style.display = "none";
       try {
         const result = await buildItemsFromDaily(dateStr, includePrinted);
+        if (id !== loadId) return;
         items = result.items; hangerIds = result.hangerIds;
+        kioskBtn.disabled = false;
         const labelCount = items.filter(it => !it.isSeparator).length;
         document.getElementById("header-sub").textContent = labelCount
           ? `총 ${labelCount}장 (미출력 기준${includePrinted ? " · 출력완료건 포함" : ""})`
@@ -511,18 +537,27 @@ async function main() {
         renderPreview(items);
         bindDailyPrintButtons();
       } catch (e) {
+        if (id !== loadId) return;
         document.getElementById("header-sub").textContent = "오류: " + e.message;
       }
     }
     function bindDailyPrintButtons() {
       const zplText = generateZpl(items);
+      if (items === testItems) {
+        zebraBtn.onclick = () => zebraPrint(zplText, testItems.length);
+        return;
+      }
       const labelCount = items.filter(it => !it.isSeparator).length;
-      zebraBtn.onclick = () => zebraPrint(zplText, labelCount, () => markHangersPrinted(hangerIds));
+      const printedIds = hangerIds;
+      zebraBtn.onclick = () => zebraPrint(zplText, labelCount, () => markHangersPrinted(printedIds));
     }
+    document.getElementById("daily-test-btn").onclick = loadTest;
     document.getElementById("daily-reload-btn").onclick = loadDaily;
-    document.getElementById("daily-include-printed").onchange = loadDaily;
-    dateInput.onchange = loadDaily;
-    document.getElementById("daily-kiosk-btn").onclick = async () => {
+    document.getElementById("daily-include-printed").onchange = dateInput.onchange = () => {
+      if (items !== testItems) return loadDaily();
+    };
+    kioskBtn.onclick = async () => {
+      if (items === testItems) return;
       const includeKioskExported = document.getElementById("daily-include-kiosk-exported").checked;
       const labelItems = items.filter(it => !it.isSeparator && (includeKioskExported || !it.kioskExportedAt));
       if (!labelItems.length) { appAlert("다운로드할 항목이 없습니다. (이미 다운로드한 건만 있다면 '이미 다운로드한 건 포함' 체크)"); return; }
@@ -545,12 +580,14 @@ async function main() {
         document.querySelectorAll(".tb-btn--team").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         ZPL = ZPL_CONFIGS[btn.dataset.team];
+        if (!items.length) return;
         renderPreview(items);
         bindDailyPrintButtons();
       };
     });
 
-    await loadDaily();
+    if (isTest) loadTest();
+    else await loadDaily();
     return;
   }
 
