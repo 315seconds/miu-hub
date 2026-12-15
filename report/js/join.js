@@ -43,6 +43,20 @@ function buildCategoryMap(ingoItems) {
   return map;
 }
 
+// 상품명("<바코드> <브랜드> <카테고리>")에서 브랜드만 추출 (J열 비고는 운영 메모이므로 읽지 않는다)
+function buildBrandMap(ingoItems) {
+  const map = new Map();
+  for (const item of ingoItems) {
+    const key = String(item.바코드 || '').trim().toUpperCase();
+    if (!key || map.has(key)) continue;
+    const parts = String(item.상품명 || '').trim().split(/\s+/);
+    if (parts.length >= 3 && (parts[0].toUpperCase() === key || /^[A-Za-z0-9-]+$/.test(parts[0]))) {
+      map.set(key, parts.slice(1, -1).join(' '));
+    }
+  }
+  return map;
+}
+
 // ─── 아이템명 → 바코드 매칭 (build_resolve_fn) ────────────────
 function buildResolveFn(ingoItems) {
   // 상품명별로 그룹핑
@@ -148,6 +162,8 @@ function joinReceiptCard(receipts, cards, storeLabel) {
         지점명: storeLabel,
         승인금액: Math.round(r.결제금액),
         카드발급사명: r.결제수단,
+        전표번호: r.전표번호,
+        itemCodes: r.itemCodes || [],
         items: r.items,
       });
     } else if (card) {
@@ -156,6 +172,8 @@ function joinReceiptCard(receipts, cards, storeLabel) {
         지점명: storeLabel,
         승인금액: Math.round(card.승인금액),
         카드발급사명: card.카드발급사명,
+        전표번호: r.전표번호,
+        itemCodes: r.itemCodes || [],
         items: r.items,
       });
     } else if (r.결제수단 != null && r.결제금액 == null) {

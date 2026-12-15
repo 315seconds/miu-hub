@@ -5,29 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>매출 리포트 · 마켓인유</title>
 
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612140833">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612140833">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612150355">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612150355">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 
-<script src="/miu-hub/shared/config.js?v=202612140833"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/miu-hub/shared/config.js?v=202612150355"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612150355"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612150355"></script>
+<script src="/miu-hub/shared/fmt.js?v=202612150355"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612140833"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612140833"></script>
 
 <style>
   :root {
-    /* 국내/해외 두 계열 비교. 해외는 테라코타, 국내는 중립(웜 그레이)으로 맞춘다 */
     --dom: var(--miu-body);
     --dom-bg: color-mix(in srgb, var(--miu-body) 8%, transparent);
     --for: var(--miu-primary);
     --for-bg: color-mix(in srgb, var(--miu-primary) 10%, transparent);
   }
 
+  .miu-app-body {
+    font-variant-numeric: tabular-nums;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+
   /* ── 히어로 ── */
   .report-hero {
     padding: 20px 20px 0;
-    background: linear-gradient(160deg, var(--miu-canvas) 60%, color-mix(in srgb, var(--miu-primary-soft) 7%, transparent) 100%);
+    background: var(--miu-canvas);
   }
   .hero-eyebrow {
     display: inline-block;
@@ -43,9 +50,9 @@
   }
   .hero-eyebrow.tag-main { background: var(--dom); }
   .hero-store {
-    font-family: var(--miu-serif);
+    font-family: var(--miu-sans);
     font-size: 26px;
-    font-weight: 500;
+    font-weight: 700;
     letter-spacing: -0.8px;
     color: var(--miu-ink);
     line-height: 1.15;
@@ -67,7 +74,7 @@
     margin: 0 -20px;
   }
   .hero-sales-label {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     letter-spacing: 1.2px;
     text-transform: uppercase;
@@ -88,21 +95,22 @@
     margin-top: 4px;
   }
 
-  /* KPI 가로 스크롤 스트립 */
+  /* KPI */
   .hero-kpi-strip {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 1px;
-    background: var(--miu-hairline-soft);
+    background: var(--miu-hairline);
     border-bottom: 1px solid var(--miu-hairline);
   }
   .hero-kpi-cell {
+    flex: 1 1 150px;
     padding: 12px 14px;
     min-width: 0;
     background: var(--miu-surface-card);
   }
   .hkc-label {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     letter-spacing: 0.2px;
     color: var(--miu-muted);
@@ -114,7 +122,7 @@
     font-weight: 700;
     color: var(--miu-ink);
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
   .hkc-value.dom { color: var(--dom); }
   .hkc-value.for { color: var(--for); }
@@ -173,13 +181,13 @@
     padding: 0 20px;
   }
   .domfor-tile {
+    background: var(--miu-surface-card);
+    border: 1px solid var(--miu-hairline);
     border-radius: var(--miu-r-lg);
     padding: 14px 16px;
   }
-  .domfor-tile.dom { background: var(--dom-bg); border: 1px solid var(--miu-hairline); }
-  .domfor-tile.for { background: var(--for-bg); border: 1px solid color-mix(in srgb, var(--miu-primary) 22%, transparent); }
   .domfor-label {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
     letter-spacing: 0.4px;
     text-transform: uppercase;
@@ -197,7 +205,7 @@
   }
   .domfor-tile.dom .domfor-pct { color: var(--dom); }
   .domfor-tile.for .domfor-pct { color: var(--for); }
-  .domfor-split { margin-top: 10px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--miu-primary) 15%, transparent); display: grid; gap: 4px; }
+  .domfor-split { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--miu-hairline); display: grid; gap: 4px; }
   .domfor-split-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
   .domfor-split-row span:first-child { color: var(--miu-muted); }
   .domfor-sub {
@@ -209,7 +217,7 @@
   .domfor-aov {
     margin-top: 8px;
     padding-top: 8px;
-    border-top: 1px solid rgba(0,0,0,0.06);
+    border-top: 1px solid var(--miu-hairline);
     font-size: 13px;
     color: var(--miu-body-strong);
   }
@@ -228,12 +236,13 @@
   }
   .peak-item {
     background: var(--miu-surface-card);
+    border: 1px solid var(--miu-hairline);
     border-radius: var(--miu-r-md);
     padding: 10px 12px;
     text-align: center;
   }
   .peak-label {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     letter-spacing: 0.5px;
     color: var(--miu-muted);
@@ -257,15 +266,16 @@
   /* ── 차트 ── */
   .chart-card {
     background: var(--miu-surface-card);
+    border: 1px solid var(--miu-hairline);
     border-radius: var(--miu-r-lg);
     padding: 16px 14px 12px;
     margin: 0 20px;
   }
   .chart-card + .chart-card { margin-top: 10px; }
   .chart-title {
-    font-family: var(--miu-serif);
+    font-family: var(--miu-sans);
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 700;
     color: var(--miu-ink);
     margin-bottom: 10px;
   }
@@ -280,6 +290,7 @@
   }
   .top3-group {
     background: var(--miu-surface-card);
+    border: 1px solid var(--miu-hairline);
     border-radius: var(--miu-r-lg);
     overflow: hidden;
   }
@@ -289,7 +300,7 @@
   }
   .top3-group-head-half {
     padding: 10px 14px 8px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -325,6 +336,79 @@
   .top3-cnt { font-size: 13px; color: var(--miu-muted); flex-shrink: 0; font-variant-numeric: tabular-nums; }
   .top3-empty { font-size: 13px; color: var(--miu-muted); padding: 8px 0; }
 
+  .report-section-head { padding: 24px 20px 8px; }
+  .report-card {
+    margin: 0 20px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .metric-row, .distribution-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  .metric-row { padding: 7px 0; color: var(--miu-body); }
+  .metric-row + .metric-row { border-top: 1px solid var(--miu-hairline); }
+  .metric-row strong { margin-left: auto; color: var(--miu-ink); }
+  .metric-note, .hkc-note {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--miu-muted);
+    margin-top: 6px;
+    word-break: keep-all;
+  }
+  .metric-warning {
+    color: var(--miu-warning-text);
+    background: var(--miu-canvas);
+    border-radius: var(--miu-r-sm);
+    padding: 10px;
+  }
+  .comparison + .comparison {
+    border-top: 1px solid var(--miu-hairline);
+    margin-top: 12px;
+    padding-top: 14px;
+  }
+  .comparison-title { font-weight: 700; margin-bottom: 6px; }
+  .comparison-row {
+    display: grid;
+    grid-template-columns: 1fr auto minmax(72px, auto);
+    gap: 8px;
+    padding: 4px 0;
+    color: var(--miu-muted);
+    font-size: 13px;
+  }
+  .comparison-row > :last-child { margin: 0; justify-self: end; }
+  .distribution-line strong { overflow-wrap: anywhere; }
+  .distribution-line span { margin-left: auto; color: var(--miu-body); font-size: 13px; }
+  .distribution-bar {
+    background: var(--miu-chart-sub);
+    border-radius: var(--miu-r-sm);
+    margin-top: 5px;
+    overflow: hidden;
+  }
+  .distribution-bar:not(:last-child) { margin-bottom: 14px; }
+  .distribution-bar div { height: 6px; background: var(--miu-chart-main); }
+  .trend-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .trend-split strong { display: block; font-size: 16px; color: var(--miu-ink); }
+  .trend-split > div { padding: 10px; background: var(--miu-canvas); border-radius: var(--miu-r-md); }
+  .trend-split .metric-note { margin-top: 0; }
+  @media (min-width: 800px) {
+    .report-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 0 20px; }
+    .report-pair > * { min-width: 0; }
+    .report-pair .report-card, .report-pair .chart-card { margin: 0; }
+    .report-pair .miu-section-head { padding-inline: 0; }
+  }
+  @media (max-width: 420px) {
+    .hero-kpi-cell { flex-basis: calc(50% - 1px); }
+    .domfor-tile { padding: 12px 10px; }
+    .domfor-split-row { flex-direction: column; gap: 0; }
+    .top3-col { padding: 8px; }
+    .top3-row-item { gap: 4px; }
+    .top3-name { overflow-wrap: anywhere; }
+  }
+
   /* ── 지도 ── */
   .map-wrap {
     margin: 0 20px;
@@ -348,6 +432,7 @@
       <i class="ph-bold ph-caret-left"></i>
     </a>
     <div class="miu-header-title">
+      <div class="miu-header-eyebrow">분석 도구 › 상세</div>
       <h1 class="miu-header-h1">매출 리포트</h1>
     </div>
     <div class="miu-header-actions" id="header-actions">
@@ -362,7 +447,8 @@
   </div>
 
 <script>
-const fmtMoney = (n) => n == null ? '—' : new Intl.NumberFormat('ko-KR').format(Math.round(n)) + '원';
+const { esc, num } = miuFmt;
+const fmtMoney = n => n == null ? '—' : miuFmt.won(n);
 const fmtWon  = (n) => {
   const x = Number(n || 0);
   if (x >= 1e8) return (x / 1e8).toFixed(1) + '억원';
@@ -371,8 +457,6 @@ const fmtWon  = (n) => {
 };
 const fmtDate = (d) => d ? d.replace(/-/g, '.') : '';
 const pct     = (x) => `${((x || 0) * 100).toFixed(1)}%`;
-const esc     = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-
 async function loadReport() {
   const id = new URLSearchParams(location.search).get('id');
   if (!id) { showError('리포트 ID가 없습니다.'); return; }
@@ -390,8 +474,11 @@ function showError(msg, retry) {
 
 function render(r) {
   const days    = Math.max(1, (new Date(r.end_date) - new Date(r.start_date)) / 86400000 + 1);
-  const domAov  = r.dom_cnt  ? Math.round(r.dom_sales / r.dom_cnt)  : 0;
-  const forAov  = r.for_cnt  ? Math.round(r.for_sales / r.for_cnt)  : 0;
+  const metrics = r.extended_metrics;
+  const orders = metrics?.order_stats;
+  const aovLabel = orders ? '순객단가' : '객단가';
+  const domAov = orders?.dom_net_aov ?? (r.dom_cnt ? Math.round(r.dom_sales / r.dom_cnt) : 0);
+  const forAov = orders?.for_net_aov ?? (r.for_cnt ? Math.round(r.for_sales / r.for_cnt) : 0);
   const isMain  = r.report_type === 'main';
 
   /* ── 히어로 ── */
@@ -407,14 +494,32 @@ function render(r) {
       <div class="hero-sales-banner">
         <div class="hero-sales-label">총 매출</div>
         <div class="hero-sales-value">${fmtMoney(r.total_sales)}</div>
-        <div class="hero-sales-sub">거래 ${(r.total_cnt||0).toLocaleString()}건 · 일 평균 ${fmtWon(r.daily_avg_sales)}</div>
+        <div class="hero-sales-sub">${orders ? '전표' : '거래'} ${num(r.total_cnt || 0)}건 · 일 평균 ${fmtWon(r.daily_avg_sales)}</div>
       </div>
     </div>
     <div class="hero-kpi-strip">
+      ${orders ? `
+      <div class="hero-kpi-cell">
+        <div class="hkc-label">순구매 건수</div>
+        <div class="hkc-value">${num(orders.net_cnt)}건</div>
+        <div class="hkc-note">전표 ${num(orders.raw_cnt)}건 · 반품 ${num(orders.refund_cnt)}건</div>
+      </div>
+      <div class="hero-kpi-cell">
+        <div class="hkc-label">순객단가</div>
+        <div class="hkc-value">${fmtMoney(orders.net_aov)}</div>
+      </div>
+      <div class="hero-kpi-cell">
+        <div class="hkc-label">UPT · 건당 평균 수량</div>
+        <div class="hkc-value">${num(orders.upt)}벌</div>
+      </div>
+      ${metrics.input_qty ? `<div class="hero-kpi-cell">
+        <div class="hkc-label">소진율</div>
+        <div class="hkc-value">${pct(metrics.sell_through_rate)}</div>
+      </div>` : ''}` : `
       <div class="hero-kpi-cell">
         <div class="hkc-label">거래건수</div>
-        <div class="hkc-value">${(r.total_cnt||0).toLocaleString()}건</div>
-      </div>
+        <div class="hkc-value">${num(r.total_cnt || 0)}건</div>
+      </div>`}
       ${(r.cash_sales > 0) ? `
       <div class="hero-kpi-cell">
         <div class="hkc-label">현금매출</div>
@@ -429,12 +534,12 @@ function render(r) {
         <div class="hkc-value for">${pct(r.foreign_share)}</div>
       </div>
       <div class="hero-kpi-cell">
-        <div class="hkc-label">국내 객단가</div>
-        <div class="hkc-value">${fmtWon(domAov)}</div>
+        <div class="hkc-label">국내 ${aovLabel}</div>
+        <div class="hkc-value">${orders ? fmtMoney(domAov) : fmtWon(domAov)}</div>
       </div>
       <div class="hero-kpi-cell">
-        <div class="hkc-label">해외 객단가</div>
-        <div class="hkc-value">${fmtWon(forAov)}</div>
+        <div class="hkc-label">해외 ${aovLabel}</div>
+        <div class="hkc-value">${orders ? fmtMoney(forAov) : fmtWon(forAov)}</div>
       </div>
     </div>
   `;
@@ -442,11 +547,7 @@ function render(r) {
   /* ── 요약 ── */
   const kws = (r.foreign_keywords || []).map(k => `<span class="kw-badge">${esc(k)}</span>`).join('');
   const summaryHTML = `
-    <div class="miu-section-head" style="padding: 20px 20px 8px;">
-      <span class="miu-section-num">01</span>
-      <span class="miu-section-label">요약</span>
-      <span class="miu-section-divider"></span>
-    </div>
+    ${sectionHead('요약')}
     <div style="padding: 0 20px">
       <ul class="summary-list">
         <li class="summary-item">
@@ -459,15 +560,20 @@ function render(r) {
         </li>
         <li class="summary-item">
           <div class="summary-icon"><i class="ph-bold ph-receipt"></i></div>
-          <span>객단가: 해외 <strong>${fmtMoney(forAov)}</strong> · 국내 <strong>${fmtMoney(domAov)}</strong></span>
+          <span>${aovLabel} · 해외 <strong>${fmtMoney(forAov)}</strong> · 국내 <strong>${fmtMoney(domAov)}</strong></span>
         </li>
+        ${orders ? `
+        <li class="summary-item">
+          <div class="summary-icon"><i class="ph-bold ph-shopping-bag"></i></div>
+          <span>순구매 <strong>${num(orders.net_cnt)}건</strong> (전표 ${num(orders.raw_cnt)}건 · 반품 ${num(orders.refund_cnt)}건) · UPT <strong>${num(orders.upt)}벌</strong>${metrics.input_qty ? ` · 소진율 <strong>${pct(metrics.sell_through_rate)}</strong>` : ''}</span>
+        </li>` : ''}
         ${r.top_category ? `
         <li class="summary-item">
           <div class="summary-icon"><i class="ph-bold ph-tag"></i></div>
           <span>TOP 카테고리: <strong>${esc(r.top_category)}</strong></span>
         </li>` : ''}
       </ul>
-      ${kws ? `<div style="font-size:12px;font-weight:700;letter-spacing:0.4px;color:var(--miu-muted);margin-top:12px;margin-bottom:4px">해외 판정 키워드</div><div class="kw-strip">${kws}</div>` : ''}
+      ${kws ? `<div style="font-size:13px;font-weight:700;letter-spacing:0.4px;color:var(--miu-muted);margin-top:12px;margin-bottom:4px">해외 판정 키워드</div><div class="kw-strip">${kws}</div>` : ''}
     </div>
   `;
 
@@ -479,23 +585,19 @@ function render(r) {
 
   /* ── 국내 vs 해외 ── */
   const domforHTML = `
-    <div class="miu-section-head" style="padding: 24px 20px 8px;">
-      <span class="miu-section-num">02</span>
-      <span class="miu-section-label">국내 vs 해외</span>
-      <span class="miu-section-divider"></span>
-    </div>
+    ${sectionHead('국내 vs 해외')}
     <div class="domfor-grid">
       <div class="domfor-tile dom">
         <div class="domfor-label">국내</div>
         <div class="domfor-pct">${pct(r.dom_share)}</div>
-        <div class="domfor-sub">${fmtMoney(r.dom_sales)}<br>${(r.dom_cnt||0).toLocaleString()}건</div>
-        <div class="domfor-aov">객단가 <span>${fmtWon(domAov)}</span></div>
+        <div class="domfor-sub">${fmtMoney(r.dom_sales)}<br>${orders ? '순구매 ' : ''}${num(orders?.dom_net_cnt ?? r.dom_cnt ?? 0)}건</div>
+        <div class="domfor-aov">${aovLabel} <span>${orders ? fmtMoney(domAov) : fmtWon(domAov)}</span></div>
       </div>
       <div class="domfor-tile for">
         <div class="domfor-label">해외</div>
         <div class="domfor-pct">${pct(r.foreign_share)}</div>
-        <div class="domfor-sub">${fmtMoney(r.for_sales)}<br>${(r.for_cnt||0).toLocaleString()}건</div>
-        <div class="domfor-aov">객단가 <span>${fmtWon(forAov)}</span></div>
+        <div class="domfor-sub">${fmtMoney(r.for_sales)}<br>${orders ? '순구매 ' : ''}${num(orders?.for_net_cnt ?? r.for_cnt ?? 0)}건</div>
+        <div class="domfor-aov">${aovLabel} <span>${orders ? fmtMoney(forAov) : fmtWon(forAov)}</span></div>
         ${splitHTML}
       </div>
     </div>
@@ -530,11 +632,7 @@ function render(r) {
 
   /* ── 시간대 차트 ── */
   const chartHTML = r.hourly_data ? `
-    <div class="miu-section-head" style="padding: 24px 20px 8px;">
-      <span class="miu-section-num">03</span>
-      <span class="miu-section-label">시간대별 매출</span>
-      <span class="miu-section-divider"></span>
-    </div>
+    ${sectionHead('시간대별 매출')}
     <div class="chart-card">
       <div class="chart-title">전체</div>
       <div class="chart-wrap"><canvas id="chart-total"></canvas></div>
@@ -545,28 +643,15 @@ function render(r) {
     </div>
   ` : '';
 
-  /* ── TOP3 섹션 번호 계산 ── */
-  let secNum = 3;
-  if (r.hourly_data) secNum = 4;
-
   /* ── TOP3 ── */
   const top3HTML = r.top_categories ? `
-    <div class="miu-section-head" style="padding: 24px 20px 8px;">
-      <span class="miu-section-num">${String(secNum).padStart(2,'0')}</span>
-      <span class="miu-section-label">카테고리 TOP3</span>
-      <span class="miu-section-divider"></span>
-    </div>
+    ${sectionHead('카테고리 TOP3')}
     <div class="top3-wrap" id="top3-wrap"></div>
   ` : '';
 
   /* ── 위치 ── */
-  const locSecNum = secNum + (r.top_categories ? 1 : 0);
   const locHTML = r.location ? `
-    <div class="miu-section-head" style="padding: 24px 20px 8px;">
-      <span class="miu-section-num">${String(locSecNum).padStart(2,'0')}</span>
-      <span class="miu-section-label">위치</span>
-      <span class="miu-section-divider"></span>
-    </div>
+    ${sectionHead('위치')}
     <div style="padding: 0 20px 8px; font-size:13px; color:var(--miu-body)">
       <i class="ph-bold ph-map-pin" style="color:var(--miu-primary);margin-right:4px"></i>${esc(r.location)}
     </div>
@@ -577,54 +662,208 @@ function render(r) {
   ` : '';
 
   document.getElementById('body').innerHTML =
-    heroHTML + summaryHTML + domforHTML + peakHTML + chartHTML + top3HTML + locHTML;
+    heroHTML + summaryHTML + (orders ? orderSummary(metrics, isMain) : '') +
+    domforHTML + peakHTML + (orders ? trendSection(metrics, r.cash_sales) : '') + chartHTML +
+    (orders ? distributionSections(metrics) : '') + top3HTML + locHTML;
 
-  if (r.hourly_data) renderCharts(r.hourly_data);
+  if (orders) {
+    loadStockReference(r);
+    loadComparisons(r);
+  }
+  if (r.hourly_data || orders) renderCharts(r.hourly_data, metrics);
   if (r.top_categories) renderTop3(r.top_categories);
 }
 
+function sectionHead(title) {
+  return `<div class="miu-section-head report-section-head">
+    <span class="miu-section-label">${title}</span>
+    <span class="miu-section-divider"></span>
+  </div>`;
+}
+
+function orderSummary(metrics, isMain) {
+  const { order_stats: o, unmatched_stats: u, input_qty, sell_through_rate } = metrics;
+  const row = (label, value) => `<div class="metric-row"><span>${label}</span><strong>${value}</strong></div>`;
+  return `<div class="report-pair">
+    <section>
+      ${sectionHead('구매 · 반품 · 소진 요약')}
+      <div class="miu-card report-card">
+        ${row('순구매 건수', num(o.net_cnt) + '건')}
+        ${row('반품/취소', num(o.refund_cnt) + '건 · ' + fmtMoney(o.refund_sales))}
+        ${row('종이봉투 단독 구매 제외', num(o.bag_only_cnt) + '건')}
+        ${row('테스트 결제 제외', num(o.test_cnt) + '건')}
+        ${row('UPT (건당 평균 수량)', num(o.upt) + '벌')}
+        ${input_qty ? row('소진율 (판매/투입)', `${pct(sell_through_rate)} · ${num(o.item_cnt)}/${num(input_qty)}벌`) : ''}
+        <div class="metric-note">순구매와 순객단가는 카드·QR 기준입니다. 판매 수량은 반품 전표의 품목도 포함합니다.</div>
+        <div id="stock-reference" class="metric-note" hidden></div>
+        ${u.total_unmatched_cnt > 0 ? `<div class="metric-note metric-warning">
+          <i class="ph-bold ph-warning" aria-hidden="true"></i>
+          미매칭 ${num(u.total_unmatched_cnt)}건 · 바코드 ${num(u.barcode_unmatched_cnt)}건 · 카테고리 ${num(u.category_unmatched_cnt)}건
+        </div>` : ''}
+      </div>
+    </section>
+    <section>
+      ${sectionHead(isMain ? '전월 대비 (MoM)' : '전월 대비 (MoM) · 타 팝업 대비')}
+      <div class="miu-card report-card" id="comparisons" aria-live="polite">비교 자료를 불러오는 중…</div>
+    </section>
+  </div>`;
+}
+
+async function loadStockReference(r) {
+  const note = document.getElementById('stock-reference');
+  try {
+    const { count, error } = await sb.from('inventory_items').select('*', { count: 'exact', head: true })
+      .eq('location', r.store).eq('status', 'in_stock');
+    if (error || !count) return;
+    const sold = r.extended_metrics.order_stats.item_cnt;
+    note.textContent = `현재 매장 보유 재고 참고: ${num(count)}벌 · 단순 소진 참고 ${pct(sold / (sold + count))}`;
+    note.hidden = false;
+  } catch (err) {
+    console.warn('현재 매장 재고 조회 실패', err);
+  }
+}
+
+function comparisonRow(label, current, base, share = false) {
+  let delta;
+  if (share) {
+    const points = Number(((current - base) * 100).toFixed(1));
+    const dir = points > 0 ? 'up' : points < 0 ? 'down' : 'flat';
+    const arrow = points > 0 ? '▲' : points < 0 ? '▼' : '';
+    delta = `<span class="miu-stat-delta ${dir}">${arrow}${Math.abs(points).toFixed(1)}%p</span>`;
+  } else {
+    delta = miuFmt.deltaHtml(current, base, 'miu-stat-delta');
+  }
+  return `<div class="comparison-row">
+    <span>${label}</span><span>${share ? pct(base) : fmtMoney(base)}</span>${delta}
+  </div>`;
+}
+
+async function loadComparisons(r) {
+  const card = document.getElementById('comparisons');
+  try {
+    const { data, error } = await sb.from('sales_reports')
+      .select('id,store,report_type,start_date,end_date,total_sales,daily_avg_sales,foreign_share,total_cnt');
+    if (error) throw error;
+    const [year, month] = r.start_date.split('-').map(Number);
+    const prevMonth = month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, '0')}`;
+    const prev = data.filter(x => x.store === r.store && x.start_date.startsWith(prevMonth) && x.end_date.startsWith(prevMonth))
+      .sort((a, b) => b.end_date.localeCompare(a.end_date) || a.start_date.localeCompare(b.start_date))[0];
+
+    let html = prev ? `<div class="comparison">
+      <div class="comparison-title">전월 · ${fmtDate(prev.start_date)} ~ ${fmtDate(prev.end_date)}</div>
+      <div class="comparison-row"><span>항목</span><span>전월 실적</span><span>이번 증감</span></div>
+      ${comparisonRow('총매출', r.total_sales, prev.total_sales)}
+      ${comparisonRow('일평균', r.daily_avg_sales, prev.daily_avg_sales)}
+      ${comparisonRow('해외 비중', r.foreign_share, prev.foreign_share, true)}
+    </div>` : '<div class="comparison metric-note">같은 매장의 전월 리포트가 없습니다.</div>';
+
+    if (r.report_type === 'popup') {
+      const peers = data.filter(x => x.report_type === 'popup' && x.store !== r.store);
+      const avg = key => peers.reduce((sum, x) => sum + Number(x[key]), 0) / peers.length;
+      html += peers.length ? `<div class="comparison">
+        <div class="comparison-title">타 팝업 평균 · 리포트 ${num(peers.length)}개</div>
+        <div class="comparison-row"><span>항목</span><span>타 팝업 평균</span><span>이번 증감</span></div>
+        ${comparisonRow('일평균', r.daily_avg_sales, avg('daily_avg_sales'))}
+        ${comparisonRow('해외 비중', r.foreign_share, avg('foreign_share'), true)}
+      </div>` : '<div class="comparison metric-note">비교할 다른 팝업 리포트가 없습니다.</div>';
+    }
+    card.innerHTML = html;
+  } catch (err) {
+    card.textContent = '비교 자료를 불러오지 못했어요.';
+  }
+}
+
+function trendSection({ weekday_split: split, daily_cash_included }, cashSales) {
+  let cashNote = '';
+  if (cashSales > 0 && daily_cash_included === false) cashNote = '현금 매출은 일자·요일 차트에서 제외되었습니다. ';
+  if (cashSales > 0 && daily_cash_included === true) cashNote = '현금 매출이 일자·요일 차트에 포함되었습니다. ';
+  return `${sectionHead('일자별 · 요일별 매출 추이')}
+    <div class="report-pair">
+      <div class="chart-card">
+        <div class="chart-title">일자별 매출</div>
+        <div class="chart-wrap"><canvas id="chart-daily" aria-label="일자별 매출"></canvas></div>
+        <div class="metric-note">${cashNote}연한 막대는 토·일요일입니다.</div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">요일별 일평균 매출</div>
+        <div class="chart-wrap"><canvas id="chart-weekday" aria-label="요일별 일평균 매출"></canvas></div>
+        <div class="trend-split">
+          <div class="metric-note"><strong>평일 ${pct(split.weekday_share)}</strong>일평균 ${fmtMoney(split.weekday_avg)}</div>
+          <div class="metric-note"><strong>주말 ${pct(split.weekend_share)}</strong>일평균 ${fmtMoney(split.weekend_avg)}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function distributionSections({ price_bands, top_brands }) {
+  function distribution(title, rows) {
+    const max = Math.max(1, ...rows.map(row => row.cnt));
+    return `<section>
+      ${sectionHead(title)}
+      <div class="miu-card report-card">
+        ${rows.map((row, i) => `
+          <div class="distribution-line">
+            <strong>${row.brand ? (i + 1) + '. ' + esc(row.brand) : esc(row.label)}</strong>
+            <span>${num(row.cnt)}벌 · ${fmtMoney(row.sales)}</span>
+          </div>
+          <div class="distribution-bar"><div style="width:${row.cnt / max * 100}%"></div></div>
+        `).join('') || '<div class="metric-note">브랜드가 확인된 품목이 없습니다.</div>'}
+      </div>
+    </section>`;
+  }
+  return `<div class="report-pair">
+    ${distribution('가격대별 판매 분포', price_bands)}
+    ${distribution('브랜드 TOP 10', top_brands)}
+  </div>`;
+}
+
 /* ── Chart.js ── */
-function renderCharts(hourly) {
-  const labels  = hourly.map(h => h.hour + '시');
-  const primary = getComputedStyle(document.documentElement).getPropertyValue('--miu-primary').trim() || '#1e3a8a';
-  Chart.defaults.font.family = "'Pretendard Variable', 'Pretendard', sans-serif";
-  Chart.defaults.font.size   = 12;
-  Chart.defaults.color       = '#5f5d57';
+function renderCharts(hourly, metrics) {
+  const styles = getComputedStyle(document.documentElement);
+  const main = styles.getPropertyValue('--miu-chart-main').trim();
+  const sub = styles.getPropertyValue('--miu-chart-sub').trim();
+  Chart.defaults.font.family = styles.getPropertyValue('--miu-sans').trim();
+  Chart.defaults.font.size = 13;
+  Chart.defaults.color = styles.getPropertyValue('--miu-muted').trim();
 
-  new Chart(document.getElementById('chart-total'), {
-    type: 'bar',
-    data: {
-      labels,
-      datasets: [{ data: hourly.map(h => h['총매출'] || 0), backgroundColor: primary, borderRadius: 3 }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        y: { ticks: { callback: v => v >= 10000 ? (v/10000)+'만' : v } },
-        x: { ticks: { autoSkip: true, maxTicksLimit: 12 } }
-      }
-    }
-  });
+  function bar(id, labels, datasets) {
+    const stacked = datasets.length > 1;
+    new Chart(document.getElementById(id), {
+      type: 'bar',
+      data: { labels, datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        elements: { bar: { borderRadius: 3 } },
+        plugins: {
+          legend: { display: stacked, position: 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 6 } },
+          tooltip: { callbacks: { label: ctx => [ctx.dataset.label, fmtMoney(ctx.parsed.y)].filter(Boolean).join(' · ') } },
+        },
+        scales: {
+          y: { stacked, ticks: { callback: v => Math.abs(v) >= 10000 ? (v/10000)+'만' : v } },
+          x: { stacked, ticks: { autoSkip: true, maxTicksLimit: 12 } },
+        },
+      },
+    });
+  }
 
-  new Chart(document.getElementById('chart-domfor'), {
-    type: 'bar',
-    data: {
-      labels,
-      datasets: [
-        { label: '국내', data: hourly.map(h => h['국내매출'] || 0), backgroundColor: '#b9b3a6', borderRadius: 3 },
-        { label: '해외', data: hourly.map(h => h['해외매출'] || 0), backgroundColor: primary, borderRadius: 3 }
-      ]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { position: 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 6 } } },
-      scales: {
-        y: { stacked: true, ticks: { callback: v => v >= 10000 ? (v/10000)+'만' : v } },
-        x: { stacked: true, ticks: { autoSkip: true, maxTicksLimit: 12 } }
-      }
-    }
-  });
+  if (hourly) {
+    const labels = hourly.map(h => h.hour + '시');
+    bar('chart-total', labels, [{ data: hourly.map(h => h.총매출 || 0), backgroundColor: main }]);
+    bar('chart-domfor', labels, [
+      { label: '국내', data: hourly.map(h => h.국내매출 || 0), backgroundColor: sub },
+      { label: '해외', data: hourly.map(h => h.해외매출 || 0), backgroundColor: main },
+    ]);
+  }
+  if (metrics?.order_stats) {
+    const { daily_data, weekday_data } = metrics;
+    const dayColor = d => d.weekday === 0 || d.weekday === 6 ? sub : main;
+    bar('chart-daily', daily_data.map(d => miuFmt.dateShort(d.date)), [
+      { data: daily_data.map(d => d.total_sales), backgroundColor: daily_data.map(dayColor) },
+    ]);
+    bar('chart-weekday', weekday_data.map(d => d.label), [
+      { data: weekday_data.map(d => d.avg_sales), backgroundColor: weekday_data.map(dayColor) },
+    ]);
+  }
 }
 
 /* ── TOP3 렌더 (그룹별 2열) ── */

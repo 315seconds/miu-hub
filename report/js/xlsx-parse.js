@@ -1,4 +1,4 @@
-// xlsx-parse.js — SheetJS 기반 3종 파서
+// xlsx-parse.js — SheetJS 기반 파서
 // (원본 popup_report의 raw_builder.py · app.py 로직 이관)
 
 // ─── XLSX 유틸 ─────────────────────────────────────────────────
@@ -71,16 +71,11 @@ async function parseReceipt(file, storeLabel) {
 
   const transactions = [];
   let cur = null;
-  let items = [];
   let amtCol = 4;   // 결제 행의 금액 열. 키오스크 파일마다 한 칸씩 밀릴 수 있어(2026-08 성수 2는 5) 머리글에서 찾는다
 
   const flush = () => {
-    if (cur) {
-      cur.items = items;
-      transactions.push(cur);
-    }
+    if (cur) transactions.push(cur);
     cur = null;
-    items = [];
   };
 
   for (let i = 3; i < rows.length; i++) {
@@ -103,8 +98,9 @@ async function parseReceipt(file, storeLabel) {
         지점명: storeLabel,
         결제수단: null,
         결제금액: null,
+        items: [],
+        itemCodes: [],
       };
-      items = [];
       continue;
     }
 
@@ -114,7 +110,8 @@ async function parseReceipt(file, storeLabel) {
         // 아이템 행: col{barcodeCol}이 바코드
         const bc = row[barcodeCol] != null ? String(row[barcodeCol]).trim() : '';
         if (bc && bc !== 'nan') {
-          items.push(bc);
+          cur.items.push(bc);
+          cur.itemCodes.push(String(row[2]).trim());
         }
       } else if (row[2] != null && cur.결제수단 == null) {
         // 결제 행: col2=결제수단 텍스트, col{amtCol}=금액
@@ -146,6 +143,49 @@ async function parseCard(file) {
     }
   }
   return out;
+}
+
+function cashDateKey(value) {
+  let y, m, d;
+  if (value instanceof Date) {
+    y = value.getFullYear();
+    m = value.getMonth() + 1;
+    d = value.getDate();
+  } else if (typeof value === 'number') {
+    const date = XLSX.SSF.parse_date_code(value);
+    if (!date) return null;
+    ({ y, m, d } = date);
+  } else {
+    const match = String(value).trim().match(/^(\d{4})[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})(?:\.?$|[ T])/);
+    if (!match) return null;
+    [, y, m, d] = match.map(Number);
+  }
+  const date = new Date(y, m - 1, d);
+  if (date.getFullYear() !== y || date.getMonth() + 1 !== m || date.getDate() !== d) return null;
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+async function parseDailyCash(file, storeLabel, startDate, endDate) {
+  const wb = await readXlsx(file);
+  const sheet = wb.Sheets['전매장매출'];
+  if (!sheet) return null;
+  const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, range: 6, raw: true });
+  const dailyCash = {};
+  for (const row of rows) {
+    const store = String(row[0] ?? '').trim();
+    if (store !== `공동판매${storeLabel}` && store !== storeLabel) continue;
+    const day = cashDateKey(row[1]);
+    if (!day || day < startDate || day > endDate) continue;
+    dailyCash[day] = (dailyCash[day] || 0) + (toNum(row[13]) || 0) + (toNum(row[14]) || 0);
+  }
+  const days = Object.keys(dailyCash);
+  if (!days.length) return null;
+  let totalCash = 0;
+  for (const day of days) {
+    dailyCash[day] = Math.round(dailyCash[day]);
+    totalCash += dailyCash[day];
+  }
+  return { dailyCash, totalCash };
 }
 
 // ─── 입고 파서 (load_ingo in Python + app.py parse_excel) ─────

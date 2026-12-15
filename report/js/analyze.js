@@ -154,6 +154,144 @@ function top3Categories(items, filter) {
     .map(r => ({ ...r, 추정매출: Math.round(r.추정매출) }));
 }
 
+// 같은 금액·상품 구성의 가장 가까운 앞선 결제와 1:1 대응한다.
+// QR은 시각이 모두 정오이므로 같은 시각이면 전표번호 순으로 처리한다.
+function cancelledPairs(transactions) {
+  const ordered = [...transactions].sort((a, b) =>
+    new Date(a.거래일시) - new Date(b.거래일시) || (a.전표번호 || 0) - (b.전표번호 || 0));
+  const pending = new Map();
+  const cancelled = new Set();
+  for (const tx of ordered) {
+    const codes = tx.itemCodes?.length ? tx.itemCodes : tx.items || [];
+    const key = JSON.stringify([Math.abs(tx.승인금액), [...codes].sort()]);
+    if (tx.승인금액 > 0) {
+      if (!pending.has(key)) pending.set(key, []);
+      pending.get(key).push(tx);
+    } else if (tx.승인금액 < 0) {
+      const sale = pending.get(key)?.pop();
+      if (sale) {
+        cancelled.add(sale);
+        cancelled.add(tx);
+      }
+    }
+  }
+  return cancelled;
+}
+
+function localDateKey(d) {
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+}
+
+// 순객단가는 카드·QR 기준이고 일별 현금은 주문 집계 후 더한다.
+function buildOrderStats(transactions, start, end, isForeign, item_cnt, card_sales, dom_sales, for_sales) {
+  const daily = new Map();
+  for (const d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+    const date = localDateKey(d);
+    daily.set(date, { date, weekday: d.getDay(), total_sales: 0, dom_sales: 0, for_sales: 0, net_cnt: 0, refund_cnt: 0 });
+  }
+  const cancelled = cancelledPairs(transactions);
+  let refund_cnt = 0, refund_sales = 0, bag_only_cnt = 0, test_cnt = 0;
+  let dom_net_cnt = 0, for_net_cnt = 0;
+  for (const tx of transactions) {
+    const day = daily.get(localDateKey(new Date(tx.거래일시)));
+    const amount = Number(tx.승인금액 || 0);
+    const foreign = isForeign(tx.카드발급사명);
+    day.total_sales += amount;
+    day[foreign ? 'for_sales' : 'dom_sales'] += amount;
+    if (amount < 0) {
+      day.refund_cnt++;
+      refund_cnt++;
+      refund_sales += amount;
+    }
+    if (amount <= 0 || cancelled.has(tx)) continue;
+
+    const codes = tx.itemCodes || [];
+    const resolved = tx.resolvedItems || [];
+    const lines = tx.items?.length ? tx.items : codes.length ? codes : resolved;
+    const bagOnly = lines.length > 0 && lines.every((_, i) => codes[i] === '130693' || isConsumable(resolved[i]));
+    const test = tx.items?.some(name => name.startsWith('테스트'));
+    if (bagOnly) bag_only_cnt++;
+    if (test) test_cnt++;
+    if (bagOnly || test) continue;
+    day.net_cnt++;
+    if (foreign) for_net_cnt++;
+    else dom_net_cnt++;
+  }
+  const net_cnt = dom_net_cnt + for_net_cnt;
+  const order_stats = {
+    raw_cnt: transactions.length, refund_cnt, refund_sales: Math.round(refund_sales),
+    bag_only_cnt, test_cnt, net_cnt, dom_net_cnt, for_net_cnt,
+    net_aov: net_cnt ? Math.round(card_sales / net_cnt) : 0,
+    dom_net_aov: dom_net_cnt ? Math.round(dom_sales / dom_net_cnt) : 0,
+    for_net_aov: for_net_cnt ? Math.round(for_sales / for_net_cnt) : 0,
+    item_cnt, upt: net_cnt ? Number((item_cnt / net_cnt).toFixed(2)) : 0,
+  };
+  return { order_stats, daily_data: [...daily.values()] };
+}
+
+function buildWeekdays(daily) {
+  const weekday_data = ['월', '화', '수', '목', '금', '토', '일'].map((label, i) => ({
+    weekday: (i + 1) % 7, label, days: 0, total_sales: 0, avg_sales: 0, net_cnt: 0,
+  }));
+  let weekday_sales = 0, weekend_sales = 0, weekendDays = 0;
+  for (const day of daily) {
+    const row = weekday_data[(day.weekday + 6) % 7];
+    row.days++;
+    row.total_sales += day.total_sales;
+    row.net_cnt += day.net_cnt;
+    if (day.weekday === 0 || day.weekday === 6) {
+      weekend_sales += day.total_sales;
+      weekendDays++;
+    } else {
+      weekday_sales += day.total_sales;
+    }
+  }
+  for (const row of weekday_data) {
+    if (row.days) row.avg_sales = Math.round(row.total_sales / row.days);
+  }
+  const total = weekday_sales + weekend_sales;
+  const weekdays = daily.length - weekendDays;
+  const weekday_split = {
+    weekday_sales, weekend_sales,
+    weekday_share: total ? Number((weekday_sales / total).toFixed(4)) : 0,
+    weekend_share: total ? Number((weekend_sales / total).toFixed(4)) : 0,
+    weekday_avg: weekdays ? Math.round(weekday_sales / weekdays) : 0,
+    weekend_avg: weekendDays ? Math.round(weekend_sales / weekendDays) : 0,
+  };
+  return { weekday_data, weekday_split };
+}
+
+function buildItemStats(items, brandMap) {
+  const price_bands = ['~3만원', '3~5만원', '5~10만원', '10~20만원', '20만원+']
+    .map(label => ({ label, cnt: 0, sales: 0 }));
+  const brands = new Map();
+  for (const { barcode, item_amount } of items) {
+    if (item_amount > 0) {
+      const index = [30000, 50000, 100000, 200000, Infinity].findIndex(limit => item_amount < limit);
+      price_bands[index].cnt++;
+      price_bands[index].sales += item_amount;
+    }
+    const rawBrand = brandMap.get(barcode);
+    if (!rawBrand) continue;
+    const normKey = rawBrand.replace(/\s+/g, ' ').trim().toLowerCase();
+    if (!normKey) continue;
+    if (!brands.has(normKey)) brands.set(normKey, { brand: rawBrand, cnt: 0, sales: 0, labels: new Map() });
+    const row = brands.get(normKey);
+    row.cnt++;
+    row.sales += item_amount;
+    row.labels.set(rawBrand, (row.labels.get(rawBrand) || 0) + 1);
+  }
+  const top_brands = [...brands.values()]
+    .map(({ cnt, sales, labels }) => {
+      const brand = [...labels.entries()].sort((a, b) => b[1] - a[1])[0][0];
+      return { brand, cnt, sales: Math.round(sales) };
+    })
+    .sort((a, b) => b.cnt - a.cnt || b.sales - a.sales)
+    .slice(0, 10);
+  for (const row of price_bands) row.sales = Math.round(row.sales);
+  return { price_bands, top_brands };
+}
+
 // ─── KPI 집계 (메인 진입점) ───────────────────────────────────
 function analyzeReport({
   transactions,
@@ -165,6 +303,8 @@ function analyzeReport({
   location,
   reportType,
   cashSales = 0,
+  dailyCash = null,
+  inputQty = null,
 }) {
   const isForeign = makeForeignDetector(foreignKeywords);
   const priceMap = buildPriceMap(ingoItems);
@@ -210,7 +350,33 @@ function analyzeReport({
   const peak_for = peakHour(hourly, 'for');
 
   // 아이템 explode + TOP3
+  const barcode_unmatched_cnt = filteredTx.reduce((n, tx) =>
+    n + (tx.resolvedItems || []).filter(bc => String(bc).startsWith('[미매칭]')).length, 0);
   const items = explodeItems(filteredTx, priceMap, categoryMap, isForeign);
+  const category_unmatched_cnt = items.filter(it => it.category === '미매칭').length;
+  const input_qty = Number.isSafeInteger(inputQty) && inputQty > 0 ? inputQty : null;
+  const { order_stats, daily_data } = buildOrderStats(filteredTx, start, end, isForeign, items.length, card_sales, dom_sales, for_sales);
+  const applyCash = dailyCash !== null && typeof dailyCash === 'object' &&
+    daily_data.reduce((sum, day) => sum + Math.round(Number(dailyCash[day.date] || 0)), 0) === Math.round(cashSales);
+  if (applyCash) {
+    for (const day of daily_data) {
+      day.cash_sales = Math.round(Number(dailyCash[day.date] || 0));
+      day.total_sales += day.cash_sales;
+    }
+  }
+  const extended_metrics = {
+    daily_cash_included: cashSales === 0 || applyCash,
+    order_stats,
+    unmatched_stats: {
+      barcode_unmatched_cnt, category_unmatched_cnt,
+      total_unmatched_cnt: barcode_unmatched_cnt + category_unmatched_cnt,
+    },
+    daily_data,
+    ...buildWeekdays(daily_data),
+    ...buildItemStats(items, buildBrandMap(ingoItems)),
+    input_qty,
+    sell_through_rate: input_qty ? Number((items.length / input_qty).toFixed(4)) : null,
+  };
   const top = {
     all_gen: top3Categories(items, { overseas: null, online: false }),
     all_on : top3Categories(items, { overseas: null, online: true }),
@@ -257,6 +423,7 @@ function analyzeReport({
     // 상세 (JSONB)
     hourly_data: hourly,
     top_categories: top,
+    extended_metrics,
 
     // 스냅샷
     foreign_keywords: foreignKeywords,

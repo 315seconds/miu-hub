@@ -5,23 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>새 리포트 · 마켓인유</title>
 
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612140833">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612140833">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612150355">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612150355">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 
-<script src="/miu-hub/shared/config.js?v=202612140833"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612140833"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612140833"></script>
-<script src="/miu-hub/shared/ui.js?v=202612140833"></script>
+<script src="/miu-hub/shared/config.js?v=202612150355"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612150355"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612150355"></script>
+<script src="/miu-hub/shared/fmt.js?v=202612150355"></script>
+<script src="/miu-hub/shared/ui.js?v=202612150355"></script>
 <!-- Phase 3: xlsx 파싱 + 집계 + 저장 -->
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="js/xlsx-parse.js?v=202612140833"></script>
-<script src="js/join.js?v=202612140833"></script>
-<script src="js/analyze.js?v=202612140833"></script>
-<script src="js/save-report.js?v=202612140833"></script>
+<script src="js/xlsx-parse.js?v=202612150355"></script>
+<script src="js/join.js?v=202612150355"></script>
+<script src="js/analyze.js?v=202612150355"></script>
+<script src="js/save-report.js?v=202612150355"></script>
 
 <style>
+  .miu-app, .field-row input { font-variant-numeric: tabular-nums; }
   .type-choice {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -31,7 +33,7 @@
   }
   .type-card {
     background: var(--miu-surface-card);
-    border: 2px solid transparent;
+    border: 1px solid var(--miu-hairline);
     border-radius: var(--miu-r-lg);
     padding: 16px 14px;
     cursor: pointer;
@@ -41,7 +43,7 @@
   }
   .type-card.active {
     border-color: var(--miu-primary);
-    background: var(--miu-canvas);
+    box-shadow: inset 0 0 0 1px var(--miu-primary);
   }
   .type-card-icon {
     font-size: 26px;
@@ -49,9 +51,9 @@
     margin-bottom: 8px;
   }
   .type-card-title {
-    font-family: var(--miu-serif);
+    font-family: var(--miu-sans);
     font-size: 16px;
-    font-weight: 500;
+    font-weight: 700;
     color: var(--miu-ink);
     margin-bottom: 4px;
   }
@@ -64,6 +66,7 @@
   /* 파일 업로드 카드 */
   .upload-card {
     background: var(--miu-surface-card);
+    border: 1px solid var(--miu-hairline);
     border-radius: var(--miu-r-lg);
     padding: 16px 18px;
     margin: 0 20px 10px;
@@ -87,7 +90,7 @@
   .upload-card-title {
     font-family: var(--miu-sans);
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--miu-ink);
   }
   .upload-card-hint {
@@ -237,6 +240,7 @@
       <i class="ph-bold ph-caret-left"></i>
     </a>
     <div class="miu-header-title">
+      <div class="miu-header-eyebrow">매출 리포트 › 업로드</div>
       <h1 class="miu-header-h1">새 리포트</h1>
     </div>
   </header>
@@ -298,6 +302,10 @@
       <div class="field-row" id="location-field" style="display:none">
         <label for="location-input">위치 (선택)</label>
         <input id="location-input" type="text" placeholder="예: 서울 마포구 연남동">
+      </div>
+      <div class="field-row">
+        <label for="input-qty">투입 물량 (선택, 벌)</label>
+        <input id="input-qty" type="number" inputmode="numeric" min="1" step="1" placeholder="예: 500 — 입력 시 소진율 계산">
       </div>
     </div>
 
@@ -389,7 +397,7 @@
 
     </div>
 
-    <div id="global-msg"></div>
+    <div id="global-msg" role="status"></div>
 
   </div>
 
@@ -411,6 +419,27 @@ let ingoMode = 'single';
 
 const CASH_SHEET_ID = '1xCu92u6xZGibSUeqVNLTb9ZH42ctnW1keStATKtdO7w';
 
+async function fetchMainDailyCash(startDate, endDate) {
+  try {
+    const { data, error } = await sb.from('store_daily_cash')
+      .select('work_date,net_domestic,net_foreign,net_unknown')
+      .gte('work_date', startDate).lte('work_date', endDate);
+    if (error || !data?.length) return null;
+    const dailyCash = {};
+    let totalCash = 0;
+    for (const row of data) {
+      const amount = Number(row.net_domestic || 0) + Number(row.net_foreign || 0) + Number(row.net_unknown || 0);
+      dailyCash[row.work_date] = amount;
+      totalCash += amount;
+    }
+    return { dailyCash, totalCash };
+  } catch {
+    return null;
+  }
+}
+
+let cachedSheetCash = null;
+
 async function fetchCashSalesFromSheet(storeLabel, startDate, endDate) {
   const url = `https://docs.google.com/spreadsheets/d/${CASH_SHEET_ID}/gviz/tq?tqx=out:json&sheet=현금매출`;
   const res = await fetch(url, { credentials: 'omit' });
@@ -424,6 +453,7 @@ async function fetchCashSalesFromSheet(storeLabel, startDate, endDate) {
   const end = new Date(endDate + 'T23:59:59');
 
   let total = 0, count = 0;
+  const dailyCash = {};
   for (const row of rows) {
     const cells = row.c || [];
     if (!cells[0]?.v) continue;
@@ -435,7 +465,8 @@ async function fetchCashSalesFromSheet(storeLabel, startDate, endDate) {
       const m = dv.match(/Date\((\d+),(\d+),(\d+)\)/);
       if (m) rowDate = new Date(+m[1], +m[2], +m[3]);
     } else {
-      rowDate = new Date(String(dv));
+      const m = String(dv).match(/(\d{4})[-./\s]+(\d{1,2})[-./\s]+(\d{1,2})/);
+      rowDate = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(String(dv));
     }
     if (!rowDate || isNaN(rowDate)) continue;
     if (rowDate < start || rowDate > end) continue;
@@ -448,10 +479,13 @@ async function fetchCashSalesFromSheet(storeLabel, startDate, endDate) {
     else price = Number(price || 0);
     if (isNaN(price) || price <= 0) continue;
 
-    total += price;
+    const rounded = Math.round(price);
+    const dateKey = `${rowDate.getFullYear()}-${String(rowDate.getMonth() + 1).padStart(2, '0')}-${String(rowDate.getDate()).padStart(2, '0')}`;
+    dailyCash[dateKey] = (dailyCash[dateKey] || 0) + rounded;
+    total += rounded;
     count++;
   }
-  return { total, count };
+  return { total, count, dailyCash };
 }
 
 const $ = (id) => document.getElementById(id);
@@ -613,10 +647,11 @@ $('fetch-cash-btn').addEventListener('click', async () => {
   msg.style.cssText = 'display:none';
 
   try {
-    const { total, count } = await fetchCashSalesFromSheet(storeLabel, startDate, endDate);
+    const { total, count, dailyCash } = await fetchCashSalesFromSheet(storeLabel, startDate, endDate);
+    cachedSheetCash = { key: `${storeLabel}|${startDate}|${endDate}`, totalCash: total, dailyCash };
     $('cash-input').value = total;
     msg.style.cssText = 'display:block;font-size:13px;color:var(--miu-muted)';
-    msg.textContent = count > 0 ? `${count}건 · ${total.toLocaleString()}원 합산됨` : `해당 기간 "${storeLabel}" 현금매출 없음`;
+    msg.textContent = count > 0 ? `${count}건 · ${total.toLocaleString()}원 합산됨 (일자별 반영)` : `해당 기간 "${storeLabel}" 현금매출 없음`;
     if (total > 0) $('num-cash').classList.add('done');
   } catch (e) {
     msg.style.cssText = 'display:block;font-size:13px;color:var(--miu-error-text)';
@@ -665,13 +700,15 @@ function revalidate() {
   const allKioskFiles = kiosks.every(k => k.receipt && k.card);
   const ingoOK = ingoMain && (ingoMode === 'single' || ingoPrev);
 
-  const ok = store && startD && endD && allKioskFiles && ingoOK && startD <= endD;
+  const qtyOK = $('input-qty').validity.valid;
+  const ok = store && startD && endD && allKioskFiles && ingoOK && startD <= endD && qtyOK;
 
   $('generate-btn').disabled = !ok;
 
   // 못 누르는 이유(검증 결과는 그대로, 안내 문구만)
   const left = [];
   if (isPopup && !store) left.push('지점명');
+  if (!qtyOK) left.push('투입 물량은 1벌 이상 정수로 입력해 주세요');
   if (!startD || !endD) left.push('기간'); else if (startD > endD) left.push('기간 순서');
   const miss = kiosks.reduce((n, k) => n + (k.receipt ? 0 : 1) + (k.card ? 0 : 1), 0);
   if (miss) left.push(`키오스크 파일 ${miss}개`);
@@ -688,7 +725,7 @@ function revalidate() {
   $('num-ingo').classList.toggle('done', ingoDone);
 }
 
-['store-input', 'start-date', 'end-date'].forEach(id => {
+['store-input', 'start-date', 'end-date', 'input-qty'].forEach(id => {
   $(id).addEventListener('input', revalidate);
 });
 
@@ -696,6 +733,7 @@ function revalidate() {
 $('generate-btn').addEventListener('click', async () => {
   const btn = $('generate-btn');
   const msg = $('global-msg');
+  msg.className = '';
   const originalHtml = btn.innerHTML;
 
   const setProgress = (text) => {
@@ -755,7 +793,20 @@ $('generate-btn').addEventListener('click', async () => {
 
     // 4. 집계 (해외판정·시간대·TOP3)
     setProgress('집계 · 분석 중...');
-    const cashSales = parseInt($('cash-input').value || '0', 10) || 0;
+    const cashKey = `${storeLabel}|${startDate}|${endDate}`;
+    let detected = cachedSheetCash?.key === cashKey ? cachedSheetCash : null;
+    if (!detected) {
+      try {
+        const sheetCash = await fetchCashSalesFromSheet(storeLabel, startDate, endDate);
+        detected = { totalCash: sheetCash.total, dailyCash: sheetCash.dailyCash };
+      } catch {
+        detected = await parseDailyCash(ingoMain, storeLabel, startDate, endDate);
+        if (!detected && selectedType === 'main') {
+          detected = await fetchMainDailyCash(startDate, endDate);
+        }
+      }
+    }
+    const cashSales = Number($('cash-input').value) || (detected?.totalCash > 0 ? detected.totalCash : 0);
     const reportData = analyzeReport({
       transactions,
       ingoItems,
@@ -766,10 +817,17 @@ $('generate-btn').addEventListener('click', async () => {
       location,
       reportType: selectedType,
       cashSales,
+      dailyCash: detected?.totalCash === cashSales ? detected.dailyCash : null,
+      inputQty: $('input-qty').valueAsNumber || null,
     });
+    const unmatched = reportData.extended_metrics.unmatched_stats;
+    if (unmatched.total_unmatched_cnt > 0) {
+      msg.className = 'info';
+      msg.textContent = `미매칭 ${miuFmt.num(unmatched.total_unmatched_cnt)}건 · 바코드 ${miuFmt.num(unmatched.barcode_unmatched_cnt)}건 · 카테고리 ${miuFmt.num(unmatched.category_unmatched_cnt)}건`;
+    }
 
     // 5. Supabase 저장
-    setProgress('리포트 저장 중...');
+    setProgress(unmatched.total_unmatched_cnt ? `미매칭 ${miuFmt.num(unmatched.total_unmatched_cnt)}건 · 저장 중…` : '리포트 저장 중...');
     const reportId = await saveReport(reportData);
 
     // 6. 이동
