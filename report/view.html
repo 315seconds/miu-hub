@@ -457,6 +457,15 @@ const fmtWon  = (n) => {
 };
 const fmtDate = (d) => d ? d.replace(/-/g, '.') : '';
 const pct     = (x) => `${((x || 0) * 100).toFixed(1)}%`;
+const LONG_TERM_STORES = ['좋은습관', '상수', '홍대입구', '신사'];
+
+function reportKind(r) {
+  const isMain = r.report_type === 'main';
+  const isLongTerm = !isMain && LONG_TERM_STORES.includes(r.store);
+  const isShortPopup = !isMain && !isLongTerm;
+  return { isMain, isLongTerm, isShortPopup };
+}
+
 async function loadReport() {
   const id = new URLSearchParams(location.search).get('id');
   if (!id) { showError('리포트 ID가 없습니다.'); return; }
@@ -479,7 +488,8 @@ function render(r) {
   const aovLabel = orders ? '순객단가' : '객단가';
   const domAov = orders?.dom_net_aov ?? (r.dom_cnt ? Math.round(r.dom_sales / r.dom_cnt) : 0);
   const forAov = orders?.for_net_aov ?? (r.for_cnt ? Math.round(r.for_sales / r.for_cnt) : 0);
-  const isMain  = r.report_type === 'main';
+  const kind = reportKind(r);
+  const { isMain } = kind;
 
   /* ── 히어로 ── */
   const heroHTML = `
@@ -662,7 +672,7 @@ function render(r) {
   ` : '';
 
   document.getElementById('body').innerHTML =
-    heroHTML + summaryHTML + (orders ? orderSummary(metrics, isMain) : '') +
+    heroHTML + summaryHTML + (orders ? orderSummary(metrics, kind) : '') +
     domforHTML + peakHTML + (orders ? trendSection(metrics, r.cash_sales) : '') + chartHTML +
     (orders ? distributionSections(metrics) : '') + top3HTML + locHTML;
 
@@ -681,7 +691,9 @@ function sectionHead(title) {
   </div>`;
 }
 
-function orderSummary(metrics, isMain) {
+function orderSummary(metrics, { isMain, isLongTerm }) {
+  const comparisonTitle = isMain ? '전월 대비 (MoM)'
+    : isLongTerm ? '전월 대비 (MoM) · 타 팝업 대비' : '직전 팝업 대비 · 타 팝업 평균 대비';
   const { order_stats: o, unmatched_stats: u, input_qty, sell_through_rate } = metrics;
   const row = (label, value) => `<div class="metric-row"><span>${label}</span><strong>${value}</strong></div>`;
   return `<div class="report-pair">
@@ -703,7 +715,7 @@ function orderSummary(metrics, isMain) {
       </div>
     </section>
     <section>
-      ${sectionHead(isMain ? '전월 대비 (MoM)' : '전월 대비 (MoM) · 타 팝업 대비')}
+      ${sectionHead(comparisonTitle)}
       <div class="miu-card report-card" id="comparisons" aria-live="polite">비교 자료를 불러오는 중…</div>
     </section>
   </div>`;
@@ -744,28 +756,51 @@ async function loadComparisons(r) {
     const { data, error } = await sb.from('sales_reports')
       .select('id,store,report_type,start_date,end_date,total_sales,daily_avg_sales,foreign_share,total_cnt');
     if (error) throw error;
-    const [year, month] = r.start_date.split('-').map(Number);
-    const prevMonth = month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, '0')}`;
-    const prev = data.filter(x => x.store === r.store && x.start_date.startsWith(prevMonth) && x.end_date.startsWith(prevMonth))
-      .sort((a, b) => b.end_date.localeCompare(a.end_date) || a.start_date.localeCompare(b.start_date))[0];
-
-    let html = prev ? `<div class="comparison">
-      <div class="comparison-title">전월 · ${fmtDate(prev.start_date)} ~ ${fmtDate(prev.end_date)}</div>
-      <div class="comparison-row"><span>항목</span><span>전월 실적</span><span>이번 증감</span></div>
+    const { isLongTerm, isShortPopup } = reportKind(r);
+    const previousBlock = (prev, title, label) => `<div class="comparison">
+      <div class="comparison-title">${title}</div>
+      <div class="comparison-row"><span>항목</span><span>${label}</span><span>이번 증감</span></div>
       ${comparisonRow('총매출', r.total_sales, prev.total_sales)}
       ${comparisonRow('일평균', r.daily_avg_sales, prev.daily_avg_sales)}
       ${comparisonRow('해외 비중', r.foreign_share, prev.foreign_share, true)}
-    </div>` : '<div class="comparison metric-note">같은 매장의 전월 리포트가 없습니다.</div>';
-
-    if (r.report_type === 'popup') {
-      const peers = data.filter(x => x.report_type === 'popup' && x.store !== r.store);
+    </div>`;
+    const averageBlock = (peers, title, label) => {
       const avg = key => peers.reduce((sum, x) => sum + Number(x[key]), 0) / peers.length;
-      html += peers.length ? `<div class="comparison">
-        <div class="comparison-title">타 팝업 평균 · 리포트 ${num(peers.length)}개</div>
-        <div class="comparison-row"><span>항목</span><span>타 팝업 평균</span><span>이번 증감</span></div>
+      return `<div class="comparison">
+        <div class="comparison-title">${title}</div>
+        <div class="comparison-row"><span>항목</span><span>${label}</span><span>이번 증감</span></div>
         ${comparisonRow('일평균', r.daily_avg_sales, avg('daily_avg_sales'))}
         ${comparisonRow('해외 비중', r.foreign_share, avg('foreign_share'), true)}
-      </div>` : '<div class="comparison metric-note">비교할 다른 팝업 리포트가 없습니다.</div>';
+      </div>`;
+    };
+
+    let html = '';
+    if (isShortPopup) {
+      const peers = data.filter(x => x.report_type === 'popup' && !LONG_TERM_STORES.includes(x.store) && x.id !== r.id);
+      const previous = peers.filter(x => x.start_date < r.start_date);
+      const prevSame = previous.filter(x => x.store === r.store)
+        .sort((a, b) => b.start_date.localeCompare(a.start_date))[0];
+      const recent = previous.sort((a, b) => (b.end_date || b.start_date).localeCompare(a.end_date || a.start_date)
+        || b.start_date.localeCompare(a.start_date)).slice(0, 5);
+      const others = peers.filter(x => x.store !== r.store);
+      if (prevSame) {
+        html += previousBlock(prevSame, `직전 ${esc(r.store)} 팝업 · ${fmtDate(prevSame.start_date)}~${fmtDate(prevSame.end_date)}`, '직전 실적');
+      }
+      if (recent.length) html += averageBlock(recent, `직전 단기 팝업 평균 · 최근 ${recent.length}개`, '최근 평균');
+      if (others.length) html += averageBlock(others, `타 단기 팝업 전체 평균 · 리포트 ${num(others.length)}개`, '타 팝업 평균');
+      if (!html) html = '<div class="comparison metric-note">비교할 팝업 리포트가 아직 없습니다.</div>';
+    } else {
+      const [year, month] = r.start_date.split('-').map(Number);
+      const prevMonth = month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, '0')}`;
+      const prev = data.filter(x => x.store === r.store && x.start_date.startsWith(prevMonth) && x.end_date.startsWith(prevMonth))
+        .sort((a, b) => b.end_date.localeCompare(a.end_date) || a.start_date.localeCompare(b.start_date))[0];
+      html = prev ? previousBlock(prev, `전월 · ${fmtDate(prev.start_date)} ~ ${fmtDate(prev.end_date)}`, '전월 실적')
+        : '<div class="comparison metric-note">같은 매장의 전월 리포트가 없습니다.</div>';
+      if (isLongTerm) {
+        const peers = data.filter(x => x.report_type === 'popup' && x.store !== r.store);
+        html += peers.length ? averageBlock(peers, `타 팝업 평균 · 리포트 ${num(peers.length)}개`, '타 팝업 평균')
+          : '<div class="comparison metric-note">비교할 다른 팝업 리포트가 없습니다.</div>';
+      }
     }
     card.innerHTML = html;
   } catch (err) {
