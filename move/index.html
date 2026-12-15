@@ -358,59 +358,83 @@ p.page-desc{font-size:15px;color:var(--ink-2);line-height:1.55;margin-bottom:24p
 .member-chip.me{background:var(--miu-primary);color:#fff;font-weight:700}
 
 /* ══════════════════════════════════════════
-   SCAN SCREEN — bright playful mode
+   SCAN SCREEN — compact vertical stack (mobile-safe)
    ══════════════════════════════════════════ */
-.screen#s-scanning{background:linear-gradient(180deg,var(--cream) 0%, var(--cream-2) 100%)}
+.screen#s-scanning{background:var(--miu-canvas)}
 .scan-header{
-  padding:18px;margin:0 14px;
+  padding:14px;margin:12px 14px 0;
   background:var(--paper);border-radius:var(--r);
   box-shadow:var(--shadow-soft),var(--rim);
-  display:grid;grid-template-columns:1fr auto;gap:14px;
-  position:sticky;top:var(--miu-header-h);z-index:9;
+  display:flex;flex-direction:column;gap:10px;
 }
-.scan-counters{display:flex;gap:10px}
+.scan-route-row{
+  display:flex;flex-direction:column;gap:4px;
+  min-width:0;
+}
+.scan-route{
+  font-family:var(--font-ui);font-size:15px;font-weight:700;
+  color:var(--ink);line-height:1.3;word-break:keep-all;
+}
+.scan-route strong{color:var(--ink);font-weight:700}
+.scan-members{
+  font-family:var(--font-ui);font-size:12.5px;color:var(--ink-3);
+  line-height:1.45;word-break:keep-all;overflow-wrap:anywhere;
+}
+.scan-counters{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+}
 .scan-counter-cell{
-  padding:10px 12px;border-radius:var(--r-sm);min-width:70px;
+  padding:10px 6px;border-radius:var(--r-sm);min-width:0;
   background:var(--purple-bg);text-align:center;
 }
 .scan-counter-cell:nth-child(2){background:var(--mint-bg)}
 .scan-counter-cell:nth-child(3){background:var(--coral-bg)}
 .scan-count{
-  font-family:var(--font-ui);font-variant-numeric:tabular-nums;font-size:34px;font-weight:400;
-  color:var(--purple);line-height:.95;letter-spacing:-.02em;
+  font-family:var(--font-ui);font-variant-numeric:tabular-nums;
+  font-size:clamp(20px,5.5vw,28px);font-weight:700;
+  color:var(--purple);line-height:1.1;letter-spacing:-.03em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .scan-counter-cell:nth-child(2) .scan-count{color:var(--mint-dk)}
 .scan-counter-cell:nth-child(3) .scan-count{color:var(--coral-dk)}
 .scan-count-label{
-  font-family:var(--font-mono);font-size:12px;font-weight:600;
+  font-family:var(--font-ui);font-size:12px;font-weight:600;
   color:var(--ink-3);margin-top:4px;
-  text-transform:uppercase;letter-spacing:.1em;
 }
-.scan-meta-right{display:flex;flex-direction:column;gap:6px;align-items:flex-end;justify-content:space-between}
-.scan-route{font-family:var(--font-mono);font-size:13px;color:var(--ink-3);text-align:right;text-transform:uppercase;letter-spacing:.06em}
-.scan-route strong{color:var(--ink);font-weight:700}
+.scan-controls{
+  display:flex;flex-direction:column;gap:6px;
+}
+.scan-btn-row{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;
+}
+.scan-btn-row .loc-btn{
+  width:100%;min-height:40px;padding:6px 10px;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  white-space:nowrap;font-size:13px;
+}
 
-.scan-input-area{padding:14px;margin:14px}
+.scan-input-area{padding:12px 14px;margin:0}
 .scan-input-wrap{
-  position:relative;display:flex;align-items:center;gap:12px;
+  position:relative;display:flex;align-items:center;gap:10px;
   background:var(--paper);padding:6px 6px 6px 16px;
   border-radius:var(--r-pill);
   box-shadow:var(--shadow-pop),var(--rim);
 }
 .scan-input-field{
-  flex:1;background:transparent;border:none;
+  flex:1;min-width:0;background:transparent;border:none;
   color:var(--ink);font-family:var(--font-mono);font-size:15px;font-weight:600;
   padding:12px 6px;outline:none;letter-spacing:.04em;
 }
 .scan-input-field::placeholder{color:var(--ink-4);font-weight:500}
 .scan-pulse{
   width:36px;height:36px;border-radius:50%;flex-shrink:0;
-  background:var(--miu-primary);
-  animation:pulse 1.4s ease-in-out infinite;
+  background:var(--miu-primary);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:18px;
+  animation:pulse 1.8s ease-in-out infinite;
 }
 @keyframes pulse{
   0%,100%{transform:scale(1)}
-  50%{transform:scale(1.12) rotate(20deg)}
+  50%{transform:scale(1.06)}
 }
 
 .scan-list{flex:1;overflow-y:auto;padding:0 14px 20px}
@@ -881,6 +905,10 @@ p.page-desc{font-size:15px;color:var(--ink-2);line-height:1.55;margin-bottom:24p
     <button class="btn btn-primary btn-sm" onclick="submitScan()">제출</button>
   </div>
   <div class="scan-header">
+    <div class="scan-route-row">
+      <div class="scan-route" id="scan-route-display"></div>
+      <div class="scan-members" id="scan-session-members"></div>
+    </div>
     <div class="scan-counters">
       <div class="scan-counter-cell">
         <div class="scan-count" id="scan-count">0</div>
@@ -895,23 +923,21 @@ p.page-desc{font-size:15px;color:var(--ink-2);line-height:1.55;margin-bottom:24p
         <div class="scan-count-label">행거</div>
       </div>
     </div>
-    <div class="scan-meta-right">
-      <div class="scan-route" id="scan-route-display"></div>
-      <div style="font-family:var(--font-mono);font-size:12px;color:var(--ink-4);text-transform:uppercase;letter-spacing:.06em" id="scan-session-members"></div>
-      <div style="display:flex;gap:6px;margin-top:4px">
-        <button onclick="setScanFilter('all')" id="filter-btn-all" class="loc-btn" style="font-size:13px;padding:4px 14px;min-height:40px;background:var(--purple);color:#fff">전체</button>
-        <button onclick="setScanFilter('mine')" id="filter-btn-mine" class="loc-btn" style="font-size:13px;padding:4px 14px;min-height:40px">내 것만</button>
+    <div class="scan-controls">
+      <div class="scan-btn-row">
+        <button onclick="setScanFilter('all')" id="filter-btn-all" class="loc-btn" style="background:var(--purple);color:#fff">전체</button>
+        <button onclick="setScanFilter('mine')" id="filter-btn-mine" class="loc-btn">내 것만</button>
       </div>
-      <div style="display:flex;gap:6px;margin-top:4px">
-        <button onclick="completeHanger()" class="loc-btn" style="flex:1"><i class="ph-bold ph-check ph-ic"></i> 행거 완료</button>
-        <button onclick="deleteCurrentHanger()" class="loc-btn" style="flex:1;color:var(--err)"><i class="ph-bold ph-trash ph-ic"></i> 행거 삭제</button>
+      <div class="scan-btn-row">
+        <button onclick="completeHanger()" class="loc-btn"><i class="ph-bold ph-check ph-ic"></i> 행거 완료</button>
+        <button onclick="deleteCurrentHanger()" class="loc-btn" style="color:var(--err)"><i class="ph-bold ph-trash ph-ic"></i> 행거 삭제</button>
       </div>
     </div>
   </div>
   <div class="scan-input-area">
     <div class="scan-input-wrap">
       <input class="scan-input-field" id="barcode-input" placeholder="바코드를 스캔하세요..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="none" lang="en">
-      <div class="scan-pulse"></div>
+      <div class="scan-pulse" aria-hidden="true"><i class="ph-bold ph-barcode"></i></div>
     </div>
     <div style="margin-top:10px;display:flex;gap:8px">
       <input class="scan-input-field" id="manual-barcode-input" placeholder="직접 입력..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="flex:1;background:var(--paper);border-radius:var(--r-pill);padding:12px 18px;box-shadow:var(--shadow-soft),var(--rim)" inputmode="text">

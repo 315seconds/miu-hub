@@ -27,19 +27,61 @@
     flex-direction: column;
     gap: 14px;
   }
-  @media (min-width: 900px) {
-    .home-shell { max-width: 1040px; padding: 20px 24px 32px; gap: 18px; }
-    .home-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 18px; align-items: start; }
-  }
   .home-grid { display: flex; flex-direction: column; gap: 14px; }
 
   .home-header-inner {
     width: 100%;
-    max-width: 1040px;
+    max-width: 1120px;
     margin: 0 auto;
     display: flex;
     align-items: center;
     gap: 10px;
+  }
+  .home-desktop-nav { display: none; }
+
+  @media (min-width: 900px) {
+    body.miu-has-bnav { padding-bottom: 0; }
+    .miu-bnav { display: none !important; }
+    .home-shell { max-width: 1120px; padding: 24px 28px 40px; gap: 20px; }
+    .home-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      grid-template-areas:
+        "queue sales"
+        "quick sales";
+      gap: 18px 22px;
+      align-items: start;
+    }
+    .home-area-queue { grid-area: queue; }
+    .home-area-sales { grid-area: sales; }
+    .home-area-quick { grid-area: quick; }
+
+    .home-desktop-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: 16px;
+    }
+    .home-desktop-nav-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--miu-r-sm);
+      border: none;
+      background: transparent;
+      color: var(--miu-body);
+      text-decoration: none;
+      font-family: var(--miu-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .12s, color .12s;
+    }
+    .home-desktop-nav-item:hover { background: var(--miu-surface-soft); color: var(--miu-ink); }
+    .home-desktop-nav-item.on { background: var(--miu-primary-tint); color: var(--miu-primary); }
+    .home-desktop-nav-item i { font-size: 16px; }
   }
   .home-brand-link {
     display: inline-flex;
@@ -148,9 +190,6 @@
     grid-template-columns: 1fr 1fr;
     gap: 10px;
   }
-  @media (min-width: 900px) {
-    .quick-grid { grid-template-columns: repeat(4, 1fr); }
-  }
   .quick-all-btn {
     margin-top: 10px;
     width: 100%;
@@ -202,6 +241,7 @@
     </a>
     <span class="home-header-sep" id="role-sep" aria-hidden="true" hidden></span>
     <span class="home-header-role" id="role-badge" hidden></span>
+    <nav class="home-desktop-nav" id="desktop-nav" aria-label="주요 메뉴"></nav>
     <span class="home-header-date" id="today-label"></span>
     <button type="button" class="miu-icon-btn" id="open-menu-btn" aria-label="전체 메뉴 및 검색" title="전체 메뉴 · 검색">
       <i class="ph-bold ph-magnifying-glass"></i>
@@ -212,7 +252,7 @@
 <main class="home-shell">
   <div class="home-grid">
     <!-- 1. 오늘 처리할 것 (Action Queue) -->
-    <section class="miu-card" aria-label="오늘 처리할 것">
+    <section class="miu-card home-area-queue" aria-label="오늘 처리할 것">
       <div class="card-head">
         <span class="card-head-title">오늘 처리할 것</span>
         <button type="button" class="card-head-link" id="queue-all-btn">전체 메뉴 ›</button>
@@ -224,7 +264,7 @@
     </section>
 
     <!-- 2. 어제 매출 요약 -->
-    <a href="/miu-hub/sold-report/" class="miu-card sales-card" id="sales-card">
+    <a href="/miu-hub/sold-report/" class="miu-card sales-card home-area-sales" id="sales-card">
       <div class="card-head">
         <span class="card-head-title" id="sales-eyebrow">어제 매출</span>
         <span class="card-head-link">상세 ›</span>
@@ -237,24 +277,24 @@
         <div class="miu-skel" style="width:65%"></div>
       </div>
     </a>
-  </div>
 
-  <!-- 3. 역할별 바로 실행 -->
-  <section aria-label="바로 실행">
-    <div class="card-head" style="padding:0 2px;margin-bottom:10px">
-      <span class="card-head-title">바로 실행</span>
-    </div>
-    <div class="quick-grid" id="quick-grid">
-      <div class="miu-skel" style="height:104px"></div>
-      <div class="miu-skel" style="height:104px"></div>
-      <div class="miu-skel" style="height:104px"></div>
-      <div class="miu-skel" style="height:104px"></div>
-    </div>
-    <button type="button" class="miu-btn miu-btn-secondary quick-all-btn" id="all-menu-bar-btn">
-      <span><i class="ph-bold ph-squares-four" style="margin-right:6px;vertical-align:-2px"></i>전체 기능 보기 · 검색</span>
-      <i class="ph-bold ph-caret-right" style="color:var(--miu-muted)"></i>
-    </button>
-  </section>
+    <!-- 3. 역할별 바로 실행 -->
+    <section class="home-area-quick" aria-label="바로 실행">
+      <div class="card-head" style="padding:0 2px;margin-bottom:10px">
+        <span class="card-head-title">바로 실행</span>
+      </div>
+      <div class="quick-grid" id="quick-grid">
+        <div class="miu-skel" style="height:104px"></div>
+        <div class="miu-skel" style="height:104px"></div>
+        <div class="miu-skel" style="height:104px"></div>
+        <div class="miu-skel" style="height:104px"></div>
+      </div>
+      <button type="button" class="miu-btn miu-btn-secondary quick-all-btn" id="all-menu-bar-btn">
+        <span><i class="ph-bold ph-squares-four" style="margin-right:6px;vertical-align:-2px"></i>전체 기능 보기 · 검색</span>
+        <i class="ph-bold ph-caret-right" style="color:var(--miu-muted)"></i>
+      </button>
+    </section>
+  </div>
 
   <!-- 4. 계정 푸터 -->
   <footer class="home-footer">
@@ -384,6 +424,20 @@
     `).join('');
   }
 
+  function renderDesktopNav(items) {
+    const nav = document.getElementById('desktop-nav');
+    if (!nav) return;
+    nav.innerHTML = items.map((it) => {
+      const cls = `home-desktop-nav-item${it.key === 'home' ? ' on' : ''}`;
+      if (it.action === 'menu') {
+        return `<button type="button" class="${cls}" data-dnav="menu"><i class="ph-bold ${esc(it.icon)}"></i><span>${esc(it.label)}</span></button>`;
+      }
+      return `<a href="${esc(it.href)}" class="${cls}"><i class="ph-bold ${esc(it.icon)}"></i><span>${esc(it.label)}</span></a>`;
+    }).join('');
+    const menuBtn = nav.querySelector('[data-dnav="menu"]');
+    if (menuBtn) menuBtn.addEventListener('click', openAllMenu);
+  }
+
   function applyRoleShell(role) {
     menuCtx.role = role;
     const rb = document.getElementById('role-badge');
@@ -392,7 +446,9 @@
     rb.hidden = false;
     if (rs) rs.hidden = false;
     renderQuickGrid(role);
-    window.miuRenderBottomNav(window.miuRoles.getBottomNav(role), 'home', openAllMenu);
+    const navItems = window.miuRoles.getBottomNav(role);
+    renderDesktopNav(navItems);
+    window.miuRenderBottomNav(navItems, 'home', openAllMenu);
   }
 
   // 1) 어제 매출 카드 (기존 RPC 그대로 사용)
