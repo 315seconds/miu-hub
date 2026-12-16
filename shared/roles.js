@@ -150,6 +150,7 @@
       workItems.push({ title: '신규 입고', desc: '바코드 등록 · 세션 · 승인 · 라벨', icon: 'ph-package', href: '/miu-hub/receiving/', keywords: ['행거', '바코드', '라벨'] });
     }
     workItems.push({ title: '물류 이동', desc: '매장간 이동 · 승인', icon: 'ph-arrows-left-right', href: '/miu-hub/move/', keywords: ['이동', '세션'] });
+    workItems.push({ title: '팝업 셋업', desc: '도면 배치 · 준비물 · 피킹 · 철수 사진', icon: 'ph-storefront', href: '/miu-hub/popup-setup/', keywords: ['팝업', '도면', '행거', '배치', '준비물', '철수'] });
     if (!isStaff) {
       workItems.push({ title: '가격 수정', desc: '장기재고 선별 · 바로 스캔 · 이력', icon: 'ph-currency-krw', href: '/miu-hub/longterm/', keywords: ['프라이싱', '스캔', '할인', '장기재고'] });
     }
