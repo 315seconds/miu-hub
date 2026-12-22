@@ -47,7 +47,7 @@ async function route() {
     document.getElementById('content').innerHTML = `<div class="miu-state compact">
       <div class="miu-state-icon"><i class="ph-bold ph-warning-circle"></i></div>
       <div class="miu-state-title">불러오지 못했어요</div>
-      <div class="miu-state-desc">${e.message || ''}</div>
+      <div class="miu-state-desc">${miuFmt.esc(e.message)}</div>
       <button class="miu-btn miu-btn-primary" onclick="route()">다시 시도</button>
     </div>`;
   } finally {
@@ -263,7 +263,7 @@ async function renderLocation(name) {
   document.getElementById('content').innerHTML = `
     <div class="page-header">
       <div>
-        <div class="page-title">${name}${isWh ? '<span class="tag-warehouse" style="font-size:14px;padding:3px 10px">창고</span>' : ''}</div>
+        <div class="page-title">${miuFmt.esc(name)}${isWh ? '<span class="tag-warehouse" style="font-size:14px;padding:3px 10px">창고</span>' : ''}</div>
         <div class="page-sub">${isWh ? '보관 재고 현황' : '매장 재고 · 매출 현황'}</div>
       </div>
       <div class="page-actions">
@@ -587,7 +587,7 @@ function initiateClosure(name) {
   overlay.innerHTML = `
     <div class="pin-modal">
       <div class="pin-title">관리자 인증</div>
-      <div class="pin-subtitle"><strong>${name}</strong> 철수 처리</div>
+      <div class="pin-subtitle"><strong>${miuFmt.esc(name)}</strong> 철수 처리</div>
       <div class="pin-dots" id="pin-dots">
         <span class="pin-dot"></span><span class="pin-dot"></span>
         <span class="pin-dot"></span><span class="pin-dot"></span>
@@ -650,9 +650,89 @@ async function checkPin() {
     await route();
   } catch (e) {
     window.miuToast('철수 처리 중 오류가 발생했습니다: ' + e.message, 'error');
+    return;
   } finally {
     showLoading(false);
   }
+  openPopupReport(name);
+}
+
+async function openPopupReport(name) {
+  const dialog = document.getElementById('popup-report');
+  const form = dialog.querySelector('form');
+  const fields = form.querySelector('.report-fields');
+  const notice = form.querySelector('[role="status"]');
+  const later = form.querySelector('[type="button"]');
+  const submit = form.querySelector('[type="submit"]');
+  const { start, end, address, kiosks, qty } = form.elements;
+  const controller = new AbortController();
+
+  form.reset();
+  dialog.querySelector('h2').textContent = `${name} 팝업 매출 리포트를 생성할까요?`;
+  fields.hidden = true;
+  submit.disabled = true;
+  later.disabled = false;
+  later.onclick = () => dialog.close();
+  dialog.oncancel = e => { if (later.disabled) e.preventDefault(); };
+  dialog.onclose = () => controller.abort();
+  notice.textContent = '최근 판매 기간과 지점 정보를 불러오는 중입니다.';
+  dialog.showModal();
+
+  let defaults = {};
+  try {
+    const { data, error } = await sb.rpc('popup_report_defaults', { p_store: name })
+      .abortSignal(controller.signal);
+    if (error) throw error;
+    defaults = data || {};
+    notice.textContent = '';
+  } catch {
+    notice.textContent = '기본값을 불러오지 못했습니다. 직접 입력해 주세요.';
+  }
+  if (!dialog.open || controller.signal.aborted) return;
+  if (defaults.has_pending) {
+    notice.textContent = '이미 매출 리포트 생성 요청이 접수되어 대기 중이거나 처리 중입니다.';
+    return;
+  }
+  start.value = defaults.start_date || '';
+  end.value = defaults.end_date || '';
+  address.value = defaults.location || '';
+  kiosks.value = (defaults.kiosks || []).join(', ');
+  form.querySelector('.miu-badge').hidden = !defaults.is_known_store;
+  fields.hidden = false;
+  submit.disabled = false;
+
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (submit.disabled) return;
+    const days = (end.valueAsNumber - start.valueAsNumber) / 86400000;
+    if (days < 0 || days > 92) {
+      notice.textContent = '시작일과 종료일의 차이는 0~92일이어야 합니다.';
+      end.focus();
+      return;
+    }
+    const codes = kiosks.value.split(/[,\s]+/).filter(Boolean);
+    if (codes.some(code => !/^\d{4}$/.test(code))) {
+      notice.textContent = '키오스크 코드는 네 자리 숫자로 입력하고 여러 대는 쉼표로 구분해 주세요.';
+      kiosks.focus();
+      return;
+    }
+    submit.disabled = later.disabled = true;
+    notice.textContent = '리포트 생성을 요청하는 중입니다.';
+    try {
+      const { error } = await sb.rpc('request_popup_report', {
+        p_store: name, p_start_date: start.value, p_end_date: end.value,
+        p_location: address.value.trim() || null, p_kiosks: codes.length ? codes : null,
+        p_input_qty: qty.value ? qty.valueAsNumber : null,
+      });
+      if (error) throw error;
+      dialog.close();
+      window.miuToast('매출 리포트 생성을 요청했습니다. 완료 시 텔레그램으로 알려드립니다.', 'ok');
+    } catch (error) {
+      notice.textContent = error.code === 'P0001' ? error.message : '철수 처리는 완료됐습니다. 리포트 요청을 다시 시도해 주세요.';
+      later.disabled = false;
+      submit.disabled = error.message === '이미 생성 요청이 진행 중입니다';
+    }
+  };
 }
 
 // ─── Closed locations page ────────────────────────────────────────────────────
@@ -695,13 +775,13 @@ async function renderClosed() {
         <div class="section-card">
           <div class="closed-store-header">
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1">
-              <input type="checkbox" class="store-chk" data-store="${loc.name}" checked onchange="updateClosedCSVBtn()">
-              <span class="closed-store-title">${loc.name}</span>
+              <input type="checkbox" class="store-chk" data-store="${miuFmt.esc(loc.name)}" checked onchange="updateClosedCSVBtn()">
+              <span class="closed-store-title">${miuFmt.esc(loc.name)}</span>
             </label>
             <span class="closed-store-count">${fmt(loc.items.length)}건 남음</span>
           </div>
           <div class="barcode-chip-list">
-            ${loc.items.map(i => `<span class="barcode-chip" title="${i.category || ''}">${i.barcode}</span>`).join('')}
+            ${loc.items.map(i => `<span class="barcode-chip" title="${miuFmt.esc(i.category)}">${miuFmt.esc(i.barcode)}</span>`).join('')}
           </div>
         </div>`).join('')}
   `;

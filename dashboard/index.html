@@ -601,12 +601,27 @@
       th, td { padding: 8px 8px; }
       .viz-col { display: none; }
     }
+    #popup-report {
+      margin: auto; width: min(440px, 100% - 24px); max-width: none;
+      max-height: none; border: 0; background: transparent; color: var(--miu-ink);
+    }
+    #popup-report::backdrop { background: rgba(20,20,19,.4); }
+    #popup-report .miu-modal-title { word-break: keep-all; overflow-wrap: anywhere; }
+    #popup-report .miu-modal-body { font-size: 14px; color: var(--miu-body); }
+    #popup-report .miu-badge[hidden] { display: none; }
+    #popup-report .miu-badge { margin-bottom: 12px; }
+    #popup-report label { display: block; font-weight: 600; min-width: 0; }
+    #popup-report .miu-input { display: block; margin: 6px 0 14px; min-width: 0; font-weight: 400; }
+    #popup-report .report-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 10px; }
+    #popup-report [role="status"] { color: var(--miu-muted); overflow-wrap: anywhere; }
+    #popup-report .miu-btn-primary { flex: 1; }
   </style>
   <!-- auth-migration: 로그인 가드 -->
   <script src="/miu-hub/shared/config.js?v=202612220512"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/miu-hub/shared/supabase-client.js?v=202612220512"></script>
   <script src="/miu-hub/shared/auth-guard.js?v=202612220512"></script>
+<script src="/miu-hub/shared/fmt.js?v=202612220512"></script>
 <script src="/miu-hub/shared/ui.js?v=202612220512"></script>
 <script src="/miu-hub/shared/roles.js?v=202612220512"></script>
 </head>
@@ -644,8 +659,33 @@
 
 <div id="loading"><div class="spinner"></div>불러오는 중…</div>
 
+<dialog id="popup-report" aria-labelledby="popup-report-title">
+  <form class="miu-modal">
+    <div class="miu-modal-head">
+      <h2 class="miu-modal-title" id="popup-report-title"></h2>
+    </div>
+    <div class="miu-modal-body">
+      <div class="report-fields" hidden>
+        <span class="miu-badge" hidden>기존 지점 정보 자동 입력됨</span>
+        <div class="report-dates">
+          <label>시작일<input class="miu-input" type="date" name="start" required></label>
+          <label>종료일<input class="miu-input" type="date" name="end" required></label>
+        </div>
+        <label>주소<input class="miu-input" type="text" name="address"></label>
+        <label>키오스크 코드<input class="miu-input" type="text" name="kiosks" placeholder="예: 0014 (비워두면 자동 탐색)"></label>
+        <label>투입 물량<input class="miu-input" type="number" name="qty" min="1" step="1" placeholder="선택 입력 (벌)"></label>
+      </div>
+      <p role="status"></p>
+    </div>
+    <div class="miu-modal-actions">
+      <button type="button" class="miu-btn miu-btn-ghost" autofocus>나중에</button>
+      <button type="submit" class="miu-btn miu-btn-primary" disabled>리포트 생성 요청</button>
+    </div>
+  </form>
+</dialog>
+
 <script src="js/supabase-client.js?v=202612220512"></script>
-<script src="js/app.js?v=202612220512"></script>
+<script src="js/app.js?v=20261222-popup"></script>
 <script>window.miuMountBottomNav('dashboard')</script>
 </body>
 </html>
