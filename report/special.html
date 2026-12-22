@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>건대 판매 리포트 — MIU 허브</title>
+<link rel="icon" type="image/png" href="/miu-hub/icon-192.png">
+<link rel="apple-touch-icon" href="/miu-hub/apple-touch-icon.png">
+<meta name="theme-color" content="#ffffff">
+
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612160738">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612160738">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
+
+<style>
+  html, body { height: 100%; margin: 0; }
+  body.miu-app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    background: var(--miu-canvas);
+  }
+  .viewer-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    background: var(--miu-surface-card);
+    border-bottom: 1px solid var(--miu-hairline);
+  }
+  .viewer-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: var(--miu-r-sm);
+    color: var(--miu-body-strong);
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .viewer-back:hover { background: var(--miu-surface-soft); }
+  .viewer-head-text { min-width: 0; flex: 1; }
+  .viewer-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--miu-muted);
+    line-height: 1.2;
+  }
+  .viewer-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--miu-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .viewer-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .viewer-state {
+    max-width: 480px;
+    margin: 48px auto;
+    padding: 24px 20px;
+    text-align: center;
+  }
+  .viewer-state p {
+    margin: 8px 0 16px;
+    font-size: 14px;
+    color: var(--miu-muted);
+  }
+  #report-frame {
+    flex: 1;
+    width: 100%;
+    min-height: calc(100dvh - 58px);
+    border: 0;
+    display: block;
+    background: #f4f5f7;
+  }
+  #report-frame[hidden], .viewer-state[hidden] { display: none; }
+</style>
+</head>
+<body class="miu-app">
+
+<header class="viewer-header">
+  <a href="/miu-hub/" class="viewer-back">
+    <i class="ph-bold ph-arrow-left" aria-hidden="true"></i>
+    <span>홈</span>
+  </a>
+  <div class="viewer-head-text">
+    <div class="viewer-eyebrow">홈 › 리포트</div>
+    <div class="viewer-title">건대 최근 2주 판매 · 스타일 리포트</div>
+  </div>
+</header>
+
+<main class="viewer-main">
+  <div class="miu-card viewer-state" id="loading-box">
+    <div class="miu-title-md">리포트를 불러오는 중입니다</div>
+    <p>잠시만 기다려 주세요.</p>
+  </div>
+
+  <div class="miu-card viewer-state" id="error-box" hidden>
+    <div class="miu-title-md">리포트를 불러오지 못했습니다</div>
+    <p id="error-msg">네트워크 상태를 확인한 뒤 다시 시도해 주세요.</p>
+    <button type="button" class="miu-btn miu-btn-primary" id="retry-btn">다시 시도</button>
+  </div>
+
+  <iframe id="report-frame" title="건대 최근 2주 판매 리포트" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" hidden></iframe>
+</main>
+
+<script src="/miu-hub/shared/config.js?v=202612160738"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612160738"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612160738"></script>
+<script>
+(function () {
+  const BUCKET = 'office-files';
+  const FILE_PATH = 'reports/kondae-sales-report-20261222.html';
+
+  const loadingBox = document.getElementById('loading-box');
+  const errorBox = document.getElementById('error-box');
+  const errorMsg = document.getElementById('error-msg');
+  const frame = document.getElementById('report-frame');
+
+  async function loadReport() {
+    loadingBox.hidden = false;
+    errorBox.hidden = true;
+    frame.hidden = true;
+
+    try {
+      for (let i = 0; i < 50 && !window.MIU_USER; i++) {
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      if (!window.MIU_USER) {
+        throw new Error('로그인이 필요합니다.');
+      }
+
+      const { data, error } = await window.sb.storage.from(BUCKET).download(FILE_PATH);
+      if (error || !data) {
+        throw new Error(error?.message || '파일을 열 수 없습니다.');
+      }
+
+      const html = await data.text();
+      frame.srcdoc = html;
+      frame.hidden = false;
+      loadingBox.hidden = true;
+    } catch (err) {
+      loadingBox.hidden = true;
+      errorMsg.textContent = err?.message || '다시 시도해 주세요.';
+      errorBox.hidden = false;
+    }
+  }
+
+  document.getElementById('retry-btn').addEventListener('click', loadReport);
+  loadReport();
+})();
+</script>
+</body>
+</html>

@@ -35,6 +35,30 @@
   }
   .upcoming-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
   .upcoming-more { color: var(--miu-muted); }
+  .special-banner[hidden] { display: none; }
+  .special-banner {
+    display: flex; align-items: center; gap: 10px; min-height: 56px;
+    padding: 12px 14px; text-decoration: none;
+    background: #f5f8ff; border: 1px solid #c7d7fe;
+    transition: background .12s, border-color .12s;
+  }
+  .special-banner:hover { background: #edf3ff; border-color: #a4bcfd; }
+  .special-banner-pill {
+    flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+    padding: 3px 8px; border-radius: 999px;
+    background: var(--miu-primary); color: #fff;
+    font-size: 11px; font-weight: 700; letter-spacing: -0.1px;
+  }
+  .special-banner-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .special-banner-title {
+    font-size: 14px; font-weight: 700; color: var(--miu-ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .special-banner-sub {
+    font-size: 12px; font-weight: 500; color: var(--miu-body);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .special-banner-arrow { color: var(--miu-primary); font-size: 15px; flex-shrink: 0; }
   .quick-grid > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
   .home-grid { display: flex; flex-direction: column; gap: 14px; }
 
@@ -258,6 +282,14 @@
 
 <main class="home-shell">
   <a class="miu-card upcoming" id="upcoming" href="/miu-hub/calendar/" hidden></a>
+  <a class="miu-card special-banner" id="special-banner" href="/miu-hub/report/special.html" hidden>
+    <span class="special-banner-pill">필독</span>
+    <span class="special-banner-body">
+      <span class="special-banner-title">건대 최근 2주 판매 · 스타일 리포트</span>
+      <span class="special-banner-sub">이번 주 입고 · 진열 · 구재고 정리 참고 (12/25 금까지)</span>
+    </span>
+    <i class="ph-bold ph-caret-right special-banner-arrow" aria-hidden="true"></i>
+  </a>
   <div class="home-grid">
     <!-- 1. 오늘 처리할 것 (Action Queue) -->
     <section class="miu-card home-area-queue" aria-label="오늘 처리할 것">
@@ -346,6 +378,12 @@
 
   // 오늘 날짜 표시 (표준 표기: "12월 14일 (월)")
   document.getElementById('today-label').textContent = date(new Date());
+
+  // 전 직원 공지 배너: 2026-12-25(금) KST까지만 노출
+  const kstToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+  if (kstToday <= '2026-12-25') {
+    document.getElementById('special-banner').hidden = false;
+  }
 
   // 프로필 로드 대기
   for (let i = 0; i < 40 && window.MIU_PROFILE === undefined; i++) {
