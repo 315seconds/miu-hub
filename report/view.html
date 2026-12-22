@@ -5,16 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>매출 리포트 · 마켓인유</title>
 
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612160738">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612160738">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612220502">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612220502">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/miu-hub/shared/config.js?v=202612160738"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612160738"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612160738"></script>
-<script src="/miu-hub/shared/fmt.js?v=202612160738"></script>
+<script src="/miu-hub/shared/config.js?v=202612220502"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612220502"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612220502"></script>
+<script src="/miu-hub/shared/fmt.js?v=202612220502"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="/miu-hub/report/js/insights-view.js?v=202612220502"></script>
 
 <style>
   :root {
@@ -409,6 +410,79 @@
     .top3-name { overflow-wrap: anywhere; }
   }
 
+  /* ── 매장 진단 ── */
+  .report-insights {
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--miu-body);
+    overflow-wrap: anywhere;
+  }
+  .report-insights * { min-width: 0; }
+  .report-insights p { margin: 6px 0 0; }
+  #store-profile-mount:not(:empty) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 12px 20px 0;
+  }
+  #store-profile-mount p { margin: 0; }
+  .report-insights .ri-pill {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: var(--miu-r-pill);
+    background: var(--for-bg);
+    color: var(--miu-primary);
+    font-weight: 700;
+  }
+  .report-insights article {
+    background: var(--miu-surface-card);
+    border: 1px solid var(--miu-hairline);
+    border-radius: var(--miu-r-lg);
+    padding: 16px;
+  }
+  #ai-decision-mount article { margin: 14px 20px 0; border-left: 4px solid var(--miu-primary); }
+  .report-insights h3 { margin: 0 0 8px; font-size: 15px; color: var(--miu-primary); }
+  .report-insights .ri-total { font-size: 18px; color: var(--miu-ink); }
+  .report-insights .ri-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 0 20px;
+  }
+  @media (min-width: 800px) {
+    .report-insights .ri-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .report-insights .ri-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .report-insights article:only-child { grid-column: 1 / -1; }
+  }
+  .report-insights table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
+  .report-insights :is(th, td) { text-align: right; padding: 8px 0; border-bottom: 1px solid var(--miu-hairline); }
+  .report-insights th:first-child { text-align: left; width: 32%; padding-right: 4px; }
+  .report-insights :is(th, td):last-child { width: 20%; }
+  .report-insights th p { margin: 0; color: var(--miu-muted); font-weight: 400; }
+  .report-insights .ri-bar { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
+  .report-insights .ri-bar strong { margin-left: auto; }
+  .report-insights .ri-bar > div { width: 100%; background: var(--miu-canvas); }
+  .report-insights .ri-bar > div > div { height: 6px; background: var(--miu-chart-main); }
+  .report-insights .ri-warning { margin-top: 14px; font-weight: 700; color: var(--miu-error-text); }
+  .report-insights .ri-photos {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 12px;
+    text-align: center;
+  }
+  .report-insights .ri-photos a { color: var(--miu-body); text-decoration: none; }
+  .report-insights .ri-photos img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    background: var(--miu-canvas);
+    border-radius: var(--miu-r-sm);
+    margin-bottom: 4px;
+  }
+
   /* ── 지도 ── */
   .map-wrap {
     margin: 0 20px;
@@ -672,9 +746,12 @@ function render(r) {
   ` : '';
 
   document.getElementById('body').innerHTML =
-    heroHTML + summaryHTML + (orders ? orderSummary(metrics, kind) : '') +
+    heroHTML + '<div class="report-insights" id="store-profile-mount"></div>' +
+    '<div class="report-insights" id="ai-decision-mount"></div>' +
+    summaryHTML + (orders ? orderSummary(metrics, kind) : '') +
     domforHTML + peakHTML + (orders ? trendSection(metrics, r.cash_sales) : '') + chartHTML +
-    (orders ? distributionSections(metrics) : '') + top3HTML + locHTML;
+    (orders ? distributionSections(metrics) : '') + top3HTML +
+    '<div class="report-insights" id="live-diagnostics-mount"></div>' + locHTML;
 
   if (orders) {
     loadStockReference(r);
@@ -682,6 +759,8 @@ function render(r) {
   }
   if (r.hourly_data || orders) renderCharts(r.hourly_data, metrics);
   if (r.top_categories) renderTop3(r.top_categories);
+  window.renderReportInsights?.(r, sb, { esc, fmtMoney, fmtWon, num, pct, sectionHead })
+    .catch(err => console.warn('추가 진단 표시 실패', err));
 }
 
 function sectionHead(title) {
