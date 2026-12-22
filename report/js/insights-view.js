@@ -42,7 +42,7 @@ window.renderReportInsights = async function(r, sb, helpers) {
       <td>${esc(pct(row.ratio))}</td></tr>`).join('');
     if (!cells) return note('표시할 항목이 없습니다.');
     return `<table><thead><tr><th>${brand ? '브랜드' : '카테고리'}</th><th>판매</th><th>재고</th>
-      ${brand ? '<th>181일+</th>' : ''}<th>소진율</th></tr></thead><tbody>${cells}</tbody></table>`;
+      ${brand ? '<th>181일+</th>' : ''}<th>판매 비중</th></tr></thead><tbody>${cells}</tbody></table>`;
   }
 
   function diagnostics(d) {
@@ -51,11 +51,11 @@ window.renderReportInsights = async function(r, sb, helpers) {
     const attributes = list(d.attribute_response).map(a =>
       bar(a.label, `판매 ${num(a.sold_cnt)} · 재고 ${num(a.stock_cnt)} · ${pct(a.ratio)}`, a.ratio)).join('');
     return section('재고 건강도 · 카테고리별 재고 압력',
-      inventory(s) + card('카테고리별 소진율 상위', pressure(d.category_pressure) +
-        note('소진율은 기간 판매 수량을 기간 판매와 현재 재고의 합으로 나눈 값입니다. 낮을수록 재고 부담이 큽니다.'))) +
+      inventory(s) + card('카테고리별 현재 재고 기준 판매 비중', pressure(d.category_pressure) +
+        note('현재 재고 기준 판매 비중 = 기간 판매 ÷ (기간 판매 + 현재 재고). 매장 이동·회수로 재고가 줄어도 수치가 올라가므로 기존 소진율(판매 ÷ 투입)과 구분해 참고하세요.'))) +
       section('브랜드 · 컬러 · 패턴 반응',
         card('판매 수량 상위 브랜드', pressure(d.brand_pressure, true)) +
-        card('컬러 · 패턴별 소진율', note('판매와 재고 합계 10벌 이상 중 상위·하위 각 4개') +
+        card('컬러 · 패턴별 현재 재고 기준 판매 비중', note('판매와 재고 합계 10벌 이상 중 상위·하위 각 4개') +
           (attributes || note('조건에 맞는 항목이 없습니다.'))));
   }
 
