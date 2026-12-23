@@ -10,18 +10,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>물류 이동 · 마켓인유</title>
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612220512">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612220512">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612230603">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612230603">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <!-- auth-migration: 마켓인유 통합 로그인 가드 -->
-<script src="/miu-hub/shared/config.js?v=202612220512"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612220512"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612220512"></script>
-<script src="/miu-hub/shared/fmt.js?v=202612220512"></script>
-<script src="/miu-hub/shared/ui.js?v=202612220512"></script>
-<script src="/miu-hub/shared/roles.js?v=202612220512"></script>
+<script src="/miu-hub/shared/config.js?v=202612230603"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612230603"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612230603"></script>
+<script src="/miu-hub/shared/fmt.js?v=202612230603"></script>
+<script src="/miu-hub/shared/ui.js?v=202612230603"></script>
+<script src="/miu-hub/shared/roles.js?v=202612230603"></script>
 <style>
 /* ════════════════════════════════════════════════════
    MIU MOVE · PLAYBLOCK
@@ -754,6 +754,14 @@ p.page-desc{font-size:15px;color:var(--ink-2);line-height:1.55;margin-bottom:24p
           </div>
           <span class="miu-tile-arrow"><i class="ph-bold ph-caret-right"></i></span>
         </a>
+        <a href="sort.html" class="miu-tile miu-tile-wide">
+          <div class="miu-tile-icon"><i class="ph-bold ph-git-fork"></i></div>
+          <div class="miu-tile-body">
+            <div class="miu-tile-title">분류 이동 <span id="sort-active-badge" hidden></span></div>
+            <div class="miu-tile-desc">철수·분배 · 스캔 즉시 지점 자동 분류</div>
+          </div>
+          <span class="miu-tile-arrow"><i class="ph-bold ph-caret-right"></i></span>
+        </a>
       </div>
     </div>
 
@@ -1328,6 +1336,13 @@ async function loadMoveStats() {
 async function loadHomeSessions() {
   if (!app.supabase) return;
   loadMoveStats();
+  app.supabase.from('move_sort_plans').select('id', { count: 'exact', head: true }).eq('status', 'active')
+    .then(({ count }) => {
+      const badge = document.getElementById('sort-active-badge');
+      badge.hidden = !count;
+      badge.className = count ? 'miu-chip' : '';
+      badge.textContent = count ? '진행중 ' + miuFmt.num(count) : '';
+    });
   const today = toDateStr(new Date());
   try {
     // 오늘 날짜가 아닌 pending 세션 자동 만료 처리

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>분류 이동 · 마켓인유</title>
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612230603">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612230603">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- auth-migration: 마켓인유 통합 로그인 가드 -->
+<script src="/miu-hub/shared/config.js?v=202612230603"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612230603"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612230603"></script>
+<script src="/miu-hub/shared/fmt.js?v=202612230603"></script>
+<script src="/miu-hub/shared/ui.js?v=202612230603"></script>
+
+<script defer src="js/sort.js?v=202612230603"></script>
+<style>
+[hidden]{display:none!important}
+body{margin:0 auto;max-width:480px;background:var(--miu-canvas);color:var(--miu-ink);font:15px/1.5 var(--miu-sans);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+button,input,select{font:inherit;color:inherit;min-width:0;min-height:44px;background:white;border:1px solid var(--miu-hairline);border-radius:10px;padding:8px 12px}
+input,select{width:100%;font-size:16px;box-sizing:border-box}
+button{cursor:pointer;font-weight:600}
+button:disabled{opacity:.6}
+button[aria-pressed=true]{background:var(--miu-primary);color:white}
+main{padding:14px}
+h2,h3,p{margin:0}
+h2{font-size:18px}
+h3{font-size:15px}
+small,.sub{font-size:13px;color:var(--miu-muted);font-weight:400}
+.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.grow{flex:1;min-width:0}
+.card{padding:14px;background:white;border:1px solid var(--miu-hairline);border-radius:14px;text-align:left}
+#sound{font-size:13px;min-width:78px}
+#signal{background:var(--miu-primary);color:white;text-align:center;padding:16px;border-radius:14px}
+#signal strong{display:block;font-size:clamp(34px,11vw,52px);line-height:1.25;letter-spacing:-.04em}
+#signal p{font-size:14px;margin-top:5px}
+#signal button{color:var(--miu-ink);margin:10px 3px 0}
+.tag{display:inline-block;border-radius:6px;padding:3px 7px;color:white;font-size:12px;font-weight:700}
+.note{background:#fef3c7;color:#78350f}
+.error,#retry{color:var(--miu-error)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grid button{border-left:6px solid var(--dest);text-align:left}
+.grid b{float:right}
+.wide{grid-column:1/-1}
+#recent button,#retry{font-size:13px;padding:6px 9px}
+#recent article{display:grid;gap:8px}
+#recent .row{flex-wrap:wrap}
+dialog{width:min(400px,92vw);max-height:85dvh;border:0;border-radius:14px;padding:20px;box-sizing:border-box;color:inherit}
+dialog::backdrop{background:rgb(15 23 42/.48)}
+dialog label{display:grid;gap:5px;font-size:14px;font-weight:600}
+input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--miu-primary)}
+</style>
+</head>
+<body>
+<header class="miu-header">
+  <a class="miu-header-back" href="./" id="back" aria-label="뒤로"><i class="ph-bold ph-arrow-left"></i></a>
+  <div class="miu-header-title"><div class="miu-header-eyebrow">물류 이동 › 분류</div><h1 class="miu-header-h1">분류 이동</h1></div>
+  <button id="sound" hidden></button>
+</header>
+<main>
+  <section id="plans" class="stack">분류표 불러오는 중…</section>
+  <section id="scanner" class="stack" hidden>
+    <div class="row"><div class="grow"><h2 id="title"></h2><p class="sub" id="route"></p></div><button id="cancel" hidden>취소</button></div>
+    <div id="signal" aria-live="polite"></div>
+    <form id="entry" class="row">
+      <input class="grow" id="barcode" placeholder="바코드 스캔 또는 입력" aria-label="바코드" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+      <button class="miu-btn miu-btn-primary">입력</button>
+    </form>
+    <div class="row"><span id="progress"></span><span class="sub" id="sent">미전송 0건</span><button id="retry" hidden></button></div>
+    <div id="counts" class="grid"></div>
+    <div class="row"><h2 id="listTitle">최근 스캔</h2><button id="all">전체 보기</button></div>
+    <div id="recent" class="stack"></div>
+    <button id="more">더 보기</button>
+  </section>
+</main>
+<footer class="miu-action-bar" hidden><button class="miu-btn miu-btn-primary" id="submit"></button></footer>
+<dialog id="modal" aria-labelledby="heading">
+  <form class="stack" id="action">
+    <div class="row"><h2 id="heading"></h2><button id="close" type="button" aria-label="닫기"><i class="ph-bold ph-x"></i></button></div>
+    <div class="stack" id="fields"></div>
+    <p class="error" role="alert" id="error"></p>
+    <button class="miu-btn miu-btn-primary" id="accept">확인</button>
+  </form>
+</dialog>
+</body>
+</html>
