@@ -4,25 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>분류 이동 · 마켓인유</title>
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612230603">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612230603">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612240150">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612240150">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <!-- auth-migration: 마켓인유 통합 로그인 가드 -->
-<script src="/miu-hub/shared/config.js?v=202612230603"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612230603"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612230603"></script>
-<script src="/miu-hub/shared/fmt.js?v=202612230603"></script>
-<script src="/miu-hub/shared/ui.js?v=202612230603"></script>
+<script src="/miu-hub/shared/config.js?v=202612240150"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612240150"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612240150"></script>
+<script src="/miu-hub/shared/fmt.js?v=202612240150"></script>
+<script src="/miu-hub/shared/ui.js?v=202612240150"></script>
 
-<script defer src="js/sort.js?v=202612230603"></script>
+<script defer src="js/sort.js?v=202612240150"></script>
 <style>
 [hidden]{display:none!important}
 body{margin:0 auto;max-width:480px;background:var(--miu-canvas);color:var(--miu-ink);font:15px/1.5 var(--miu-sans);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 button,input,select{font:inherit;color:inherit;min-width:0;min-height:44px;background:white;border:1px solid var(--miu-hairline);border-radius:10px;padding:8px 12px}
 input,select{width:100%;font-size:16px;box-sizing:border-box}
-button{cursor:pointer;font-weight:600}
+button{cursor:pointer;font-weight:600;min-width:44px}
 button:disabled{opacity:.6}
 button[aria-pressed=true]{background:var(--miu-primary);color:white}
 main{padding:14px}
@@ -34,8 +34,20 @@ small,.sub{font-size:13px;color:var(--miu-muted);font-weight:400}
 .row{display:flex;align-items:center;gap:8px;justify-content:space-between}
 .grow{flex:1;min-width:0}
 .card{padding:14px;background:white;border:1px solid var(--miu-hairline);border-radius:14px;text-align:left}
+#scanner,#entry{gap:8px}
+.counters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px;text-align:center}
+.counters div+div{border-left:1px solid var(--miu-hairline)}
+.counters b{display:block;font-size:26px;line-height:1.15;color:var(--miu-primary)}
+.controls{display:flex;gap:4px}
+.controls button{flex:1;padding:6px 2px;font-size:13px;word-break:keep-all}
+#manualForm button{flex-shrink:0}
+#barcode{border:2px solid var(--miu-primary)}
+#counts small{display:block}
+#counts [aria-pressed=true] small{color:inherit;opacity:.85}
+#progress{flex:1;font-size:13px}
+#submit{white-space:normal;height:auto}
 #sound{font-size:13px;min-width:78px}
-#signal{background:var(--miu-primary);color:white;text-align:center;padding:16px;border-radius:14px}
+#signal{background:var(--miu-primary);color:white;text-align:center;padding:10px;border-radius:14px}
 #signal strong{display:block;font-size:clamp(34px,11vw,52px);line-height:1.25;letter-spacing:-.04em}
 #signal p{font-size:14px;margin-top:5px}
 #signal button{color:var(--miu-ink);margin:10px 3px 0}
@@ -52,6 +64,7 @@ small,.sub{font-size:13px;color:var(--miu-muted);font-weight:400}
 dialog{width:min(400px,92vw);max-height:85dvh;border:0;border-radius:14px;padding:20px;box-sizing:border-box;color:inherit}
 dialog::backdrop{background:rgb(15 23 42/.48)}
 dialog label{display:grid;gap:5px;font-size:14px;font-weight:600}
+dialog label.row{min-height:44px}
 input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--miu-primary)}
 </style>
 </head>
@@ -65,14 +78,31 @@ input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--miu-primary)}
   <section id="plans" class="stack">분류표 불러오는 중…</section>
   <section id="scanner" class="stack" hidden>
     <div class="row"><div class="grow"><h2 id="title"></h2><p class="sub" id="route"></p></div><button id="cancel" hidden>취소</button></div>
+    <p id="members" class="sub" hidden></p>
+    <div class="card counters">
+      <div><b id="countTotal">0</b><small>전체</small></div>
+      <div><b id="countMine">0</b><small>내 것</small></div>
+      <div><b id="countHanger">0</b><small>행거</small></div>
+    </div>
+    <div class="controls">
+      <button id="mine" aria-pressed="true">내 것만</button>
+      <button id="team" aria-pressed="false">전체</button>
+      <button id="finishHanger">행거 완료</button>
+      <button id="deleteHanger" class="error">행거 삭제</button>
+    </div>
     <div id="signal" aria-live="polite"></div>
-    <form id="entry" class="row">
-      <input class="grow" id="barcode" placeholder="바코드 스캔 또는 입력" aria-label="바코드" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
-      <button class="miu-btn miu-btn-primary">입력</button>
-    </form>
+    <div id="entry" class="stack">
+      <form id="scanForm">
+        <input id="barcode" placeholder="바코드를 스캔하세요..." aria-label="바코드 스캔" inputmode="none" lang="en" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      </form>
+      <form id="manualForm" class="row">
+        <input class="grow" id="manual" placeholder="직접 입력..." aria-label="바코드 직접 입력" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+        <button class="miu-btn miu-btn-primary">입력</button>
+      </form>
+    </div>
     <div class="row"><span id="progress"></span><span class="sub" id="sent">미전송 0건</span><button id="retry" hidden></button></div>
     <div id="counts" class="grid"></div>
-    <div class="row"><h2 id="listTitle">최근 스캔</h2><button id="all">전체 보기</button></div>
+    <div class="row"><h2 id="listTitle">최근 스캔</h2><button id="all">필터 해제</button></div>
     <div id="recent" class="stack"></div>
     <button id="more">더 보기</button>
   </section>

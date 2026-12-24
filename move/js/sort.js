@@ -8,7 +8,7 @@
   const red = '#b03a2e';
   const modes = ['음성','비프음','무음'];
   let mode = localStorage.getItem('move-sort-sound') || modes[0];
-  let audio, current, locations, admin;
+  let audio, current, locations, admin, loginName;
   const key = id => `move-sort:${MIU_USER.id}:${id}`;
   const normalize = value => String(value ?? '').trim().toUpperCase();
   const fail = error => miuToast(error.message || '연결을 확인하세요.', 'error');
@@ -30,6 +30,7 @@
   }
 
   function focusInput() {
+    if (document.activeElement === $('manual')) return;
     if (active() && !$('scanner').hidden && !$('modal').open && !document.querySelector('.miu-overlay')) {
       $('barcode').focus({ preventScroll: true });
     }
@@ -102,7 +103,7 @@
     $('plans').hidden = false;
     $('plans').textContent = '분류표 불러오는 중…';
     try {
-      await miuLoginName();
+      loginName = (await miuLoginName()).trim();
       admin = window.MIU_PROFILE?.role === 'admin';
       const [plans, places] = await Promise.all([
         pages(() => sb.from('move_sort_plans').select('*').order('created_at', { ascending: false }).order('id')),
@@ -137,7 +138,8 @@
   async function openPlan(plan) {
     const s = current = {
       plan, queue: new Set(JSON.parse(localStorage.getItem(key(plan.id)) || '[]')),
-      sending: new Set(), limit: 30, filter: null, revision: 0
+      currentHangerCodes: JSON.parse(localStorage.getItem(key(plan.id) + ':hanger') || '[]'),
+      mine: true, sending: new Map(), limit: 30, filter: null, revision: 0
     };
     $('plans').textContent = '분류표와 장부 재고 불러오는 중…';
     $('back').href = '#';
@@ -157,7 +159,8 @@
       $('scanner').hidden = false;
       $('plans').hidden = true;
       $('title').textContent = plan.title;
-      $('barcode').value = '';
+      $('barcode').value = $('manual').value = '';
+      signal();
       render();
       if (!active()) return;
       focusInput();
@@ -262,16 +265,20 @@
     localStorage.setItem(key(s.plan.id), JSON.stringify([...s.queue]));
   }
 
-  async function send(s, barcode) {
-    if (s.sending.has(barcode) || !s.queue.has(barcode) || !navigator.onLine) return;
-    s.sending.add(barcode);
+  function send(s, barcode) {
+    if (s.deleting || !s.queue.has(barcode) || !navigator.onLine) return;
+    if (!s.sending.has(barcode)) {
+      s.sending.set(barcode, upload(s, barcode).finally(() => s.sending.delete(barcode)));
+    }
+    return s.sending.get(barcode);
+  }
+
+  async function upload(s, barcode) {
     let response;
     try {
       response = await sb.rpc('move_sort_scan', { p_plan_id: s.plan.id, p_barcode: barcode });
     } catch (error) {
       response = { error };
-    } finally {
-      s.sending.delete(barcode);
     }
     const { data, error, status: http } = response;
     if (error) {
@@ -279,8 +286,10 @@
         s.queue.delete(barcode);
         persist(s);
         if (s === current) {
-          s.last = barcode;
-          s.problem = error.message;
+          if (s.last === barcode) {
+            s.problem = error.message;
+            signal();
+          } else fail(error);
           render();
           feedback('저장 실패', true);
           refresh(s).catch(fail);
@@ -297,6 +306,7 @@
     const duplicate = data.status === 'duplicate';
     if (s === current && s.last === barcode) {
       s.duplicate ||= duplicate;
+      signal();
       if (duplicate || row.is_exception || preview(s,barcode).target_location !== row.target_location) {
         feedback(duplicate ? '중복' : row.exception_reason || row.target_location, duplicate || row.is_exception);
       }
@@ -321,10 +331,46 @@
     if (!document.hidden && current?.rows) refresh(current).catch(fail);
   });
 
-  $('entry').onsubmit = event => {
-    event.preventDefault();
-    const s = current, code = normalize($('barcode').value);
-    $('barcode').value = '';
+  function normalizeBarcode(input) {
+    const JAMO_TO_ENG = {
+      'ㄱ':'r','ㄲ':'R','ㄴ':'s','ㄷ':'e','ㄸ':'E','ㄹ':'f','ㅁ':'a','ㅂ':'q','ㅃ':'Q',
+      'ㅅ':'t','ㅆ':'T','ㅇ':'','ㅈ':'w','ㅉ':'W','ㅊ':'c','ㅋ':'z','ㅌ':'x','ㅍ':'v','ㅎ':'g',
+      'ㅏ':'k','ㅐ':'o','ㅑ':'i','ㅒ':'O','ㅓ':'j','ㅔ':'p','ㅕ':'u','ㅖ':'P',
+      'ㅗ':'h','ㅘ':'hk','ㅙ':'ho','ㅚ':'hl','ㅛ':'y',
+      'ㅜ':'n','ㅝ':'nj','ㅞ':'np','ㅟ':'nl','ㅠ':'b',
+      'ㅡ':'m','ㅢ':'ml','ㅣ':'l',
+      'ㄳ':'rt','ㄵ':'sw','ㄶ':'sg','ㄺ':'fr','ㄻ':'fa','ㄼ':'fq',
+      'ㄽ':'ft','ㄾ':'fx','ㄿ':'fv','ㅀ':'fg','ㅄ':'qt'
+    };
+    const INITIALS = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+    const VOWELS   = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
+    const FINALS   = ['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+
+    let result = '';
+    for (const ch of input) {
+      const code = ch.charCodeAt(0);
+      if (code >= 0xAC00 && code <= 0xD7A3) {
+        // 완성형 한글 음절 분해
+        const offset = code - 0xAC00;
+        const iIdx = Math.floor(offset / (21 * 28));
+        const vIdx = Math.floor((offset % (21 * 28)) / 28);
+        const fIdx = offset % 28;
+        result += JAMO_TO_ENG[INITIALS[iIdx]] ?? '';   // ㅇ 초성 = 빈 문자열(무음)
+        result += JAMO_TO_ENG[VOWELS[vIdx]]  ?? '';
+        if (fIdx > 0) result += JAMO_TO_ENG[FINALS[fIdx]] ?? '';
+      } else if (code >= 0x3130 && code <= 0x318F) {
+        // 독립 자모
+        result += JAMO_TO_ENG[ch] ?? ch;
+      } else {
+        result += ch;
+      }
+    }
+    return result.toUpperCase().trim();
+  }
+
+  function scan(input) {
+    const s = current, code = normalizeBarcode(input.value);
+    input.value = '';
     if (!code || !active()) return;
     s.last = code;
     s.problem = '';
@@ -332,6 +378,7 @@
     if (!s.duplicate) {
       s.queue.add(code);
       persist(s);
+      setHanger(s, [...s.currentHangerCodes, code]);
       send(s, code);
     }
     signal();
@@ -339,10 +386,13 @@
     if (s.duplicate) feedback('중복',true);
     else if (target) feedback(target);
     scheduleRender(s);
+    if (input === $('manual')) input.blur();
     focusInput();
-  };
+  }
+  $('scanForm').onsubmit = event => { event.preventDefault(); scan($('barcode')); };
+  $('manualForm').onsubmit = event => { event.preventDefault(); scan($('manual')); };
   document.addEventListener('click', e => {
-    if (!$('scanner').hidden && !e.target.closest('a,dialog,.miu-overlay')) focusInput();
+    if (!e.target.closest('a,button,input,select,textarea,dialog,.miu-overlay')) focusInput();
   });
 
   const color = name => colors.get(name) || '#475569';
@@ -360,6 +410,7 @@
   function signal() {
     const s = current, code = s.last, box = $('signal');
     const row = s.rows.get(code) || (s.queue.has(code) && preview(s,code));
+    s.signalRow = row;
     box.style.background = 'var(--miu-primary)';
     if (s.problem) {
       box.style.background = red;
@@ -395,9 +446,96 @@
     $('route').textContent = `${plan.from_location} → 기본 ${plan.default_destination}`;
     $('entry').hidden = $('sound').hidden = $('submit').parentElement.hidden = !active();
     $('cancel').hidden = !admin || !active();
-    signal();
+    $('finishHanger').hidden = $('deleteHanger').hidden = !active();
+    // 실시간 목록 갱신은 내 마지막 스캔과 같은 행에만 반영한다.
+    const last = current.signalRow;
+    const row = current.rows.get(current.last);
+    if (last?.id && !current.duplicate && (!row || row.id === last.id && row !== last)) {
+      if (!row) current.last = null;
+      signal();
+    } else if (!current.last) signal();
     renderList();
   }
+
+  function setHanger(s, codes) {
+    s.currentHangerCodes = codes;
+    localStorage.setItem(key(s.plan.id) + ':hanger', JSON.stringify(codes));
+  }
+
+  function hangerRows(s) {
+    const rows = [];
+    const codes = s.currentHangerCodes.filter(code => {
+      const row = s.rows.get(code);
+      if (row) {
+        if (row.scanned_by !== loginName || row.is_exception || row.submitted_session_id) return false;
+        rows.push(row);
+      } else if (s.queue.has(code)) {
+        // 미전송 건은 임시로 포함하고 서버가 예외로 판정하면 제외한다.
+        rows.push(preview(s,code));
+      } else return false;
+      return true;
+    });
+    if (codes.length !== s.currentHangerCodes.length) setHanger(s,codes);
+    return rows;
+  }
+
+  function completeHanger() {
+    const s = current, rows = hangerRows(s);
+    focusInput();
+    if (!rows.length) return miuToast('아직 찍은 물건이 없어요', 'warn');
+    const groups = new Map();
+    for (const row of rows) {
+      const dest = row.target_location || '확인 중';
+      groups.set(dest, (groups.get(dest) || 0) + 1);
+    }
+    const detail = [...groups].map(([dest,n]) => `${dest} ${n}`).join(' · ');
+    setHanger(s, []);
+    renderList();
+    miuToast(`행거 완료 ${rows.length}벌 (${detail})`, 'ok');
+  }
+
+  function deleteCurrentHanger() {
+    const s = current, rows = hangerRows(s);
+    if (!rows.length) {
+      focusInput();
+      return miuToast('현재 행거에 찍은 물건이 없어요', 'warn');
+    }
+    modal('현재 행거 삭제', `<p>지금 행거에 찍은 ${rows.length}벌을 모두 삭제할까요? 되돌릴 수 없어요.</p>`,
+      '삭제', async () => {
+        s.deleting = true;
+        let deleted = 0;
+        try {
+          await Promise.all(rows.map(r => s.sending.get(r.barcode)));
+          for (const { barcode, id } of rows) {
+            const row = s.rows.get(barcode);
+            if (row) {
+              if ((id && row.id !== id) || row.scanned_by !== loginName || row.is_exception || row.submitted_session_id) continue;
+              if (!await read(sb.rpc('move_sort_delete_scan', { p_scan_id: row.id }))) {
+                await refresh(s);
+                continue;
+              }
+              remove(s,row);
+            } else if (!s.queue.has(barcode)) continue;
+            s.queue.delete(barcode);
+            persist(s);
+            deleted++;
+          }
+        } catch (e) {
+          miuToast(`행거 ${deleted}벌 삭제됨 · ${e.message || '연결을 확인하세요.'}`, 'error');
+          return;
+        } finally {
+          s.deleting = false;
+          if (rows.some(r => r.barcode === s.last) && !s.rows.has(s.last) && !s.queue.has(s.last)) {
+            s.last = null;
+            signal();
+          }
+          renderList();
+        }
+        miuToast(`행거 ${deleted}벌 삭제됨`, deleted === rows.length ? 'ok' : 'warn');
+      });
+  }
+  $('finishHanger').onclick = completeHanger;
+  $('deleteHanger').onclick = deleteCurrentHanger;
 
   function renderList() {
     const s = current, pending = s.queue.size;
@@ -407,24 +545,44 @@
     $('sent').hidden = pending && active();
     $('sent').textContent = `미전송 ${num(pending)}건`;
     $('retry').textContent = `미전송 ${num(pending)}건 (재전송)`;
-    const counts = new Map(s.destinations.map(name => [name,0]));
+    const counts = new Map(s.destinations.map(name => [name,{ team:0, mine:0 }]));
     const rows = [...s.rows.values()];
+    const members = new Set();
+    let mine = 0, myExceptions = 0;
     for (const row of rows) {
-      if (!row.is_exception) counts.set(row.target_location, (counts.get(row.target_location) || 0)+1);
+      members.add(row.scanned_by);
+      const own = row.scanned_by === loginName;
+      if (row.is_exception) { if (own) myExceptions++; continue; }
+      if (!counts.has(row.target_location)) counts.set(row.target_location,{ team:0, mine:0 });
+      const count = counts.get(row.target_location);
+      count.team++;
+      if (own) { mine++; count.mine++; }
     }
+    $('members').hidden = !members.size;
+    $('members').textContent = [...members].sort().join(' · ');
+    $('countTotal').textContent = num(rows.length - exceptions);
+    $('countMine').textContent = num(mine);
+    $('countHanger').textContent = num(hangerRows(s).length);
+    $('mine').setAttribute('aria-pressed', s.mine);
+    $('team').setAttribute('aria-pressed', !s.mine);
+    const secondary = (own,team) => `<small>${s.mine ? '전체 ' + num(team) : '내 것 ' + num(own)}</small>`;
     $('counts').innerHTML = [...counts].map(([name,n]) =>
-      `<button data-filter="${esc(name)}" aria-pressed="${s.filter === name}" style="--dest:${color(name)}">${esc(name)} <b>${num(n)}벌</b></button>`
-    ).join('') + `<button class="wide" data-filter="" aria-pressed="${s.filter === ''}" style="--dest:${red}">확인 필요 (${num(exceptions)}) <b>제출 제외</b></button>`;
+      `<button data-filter="${esc(name)}" aria-pressed="${s.filter === name}" style="--dest:${color(name)}">${esc(name)} <b>${num(s.mine ? n.mine : n.team)}벌</b>${secondary(n.mine,n.team)}</button>`
+    ).join('') + `<button class="wide" data-filter="" aria-pressed="${s.filter === ''}" style="--dest:${red}">확인 필요 (${num(s.mine ? myExceptions : exceptions)}) <b>제출 제외</b>${secondary(myExceptions,exceptions)}</button>`;
     const list = [...s.queue].reverse().filter(code => !s.rows.has(code)).map(code => preview(s,code))
-      .concat(rows.sort((a,b) => b.scanned_at.localeCompare(a.scanned_at)))
+      .concat(rows.filter(r => !s.mine || r.scanned_by === loginName).sort((a,b) => b.scanned_at.localeCompare(a.scanned_at)))
       .filter(r => s.filter === null || (r.is_exception ? '' : r.target_location) === s.filter);
     $('listTitle').textContent = s.filter === null ? '최근 스캔' : s.filter || '확인 필요';
-    $('recent').innerHTML = list.slice(0,s.limit).map(r => `
+    const recent = list.slice(0,s.limit).map(r => `
       <article class="card">
         <div class="row"><b>${esc(r.barcode)}</b><span class="tag" style="background:${r.is_exception ? red : color(r.target_location)}">${esc(r.exception_reason || r.target_location || '확인 중')}</span></div>
         <p class="sub">${esc(meta(r))} ${locationNote(r)}</p>
         <div class="row"><small class="grow">${esc(r.scanned_by || '미전송')}</small>${actions(r)}</div>
       </article>`).join('') || '<p class="card sub">스캔 내역이 없습니다.</p>';
+    if (s.recent !== recent) {
+      $('recent').innerHTML = recent;
+      s.recent = recent;
+    }
     $('more').hidden = list.length <= s.limit;
     $('submit').textContent = `이동 세션 일괄 제출 (${num(total)}벌 · ${num(groups.size)}개 지점)`;
     $('submit').disabled = !total && !pending;
@@ -433,13 +591,16 @@
     current.filter = name;
     current.limit = 30;
     renderList();
+    focusInput();
   }
+  $('mine').onclick = () => { current.mine = true; filter(current.filter); };
+  $('team').onclick = () => { current.mine = false; filter(current.filter); };
   $('counts').onclick = event => {
     const button = event.target.closest('[data-filter]');
     if (button) filter(current.filter === button.dataset.filter ? null : button.dataset.filter);
   };
   $('all').onclick = () => filter(null);
-  $('more').onclick = () => { current.limit += 30; renderList(); };
+  $('more').onclick = () => { current.limit += 30; renderList(); focusInput(); };
 
   $('scanner').addEventListener('click', async event => {
     const button = event.target.closest('[data-delete],[data-change]');
