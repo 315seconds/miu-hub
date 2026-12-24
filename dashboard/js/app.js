@@ -697,6 +697,15 @@ async function openPopupReport(name) {
   end.value = defaults.end_date || '';
   address.value = defaults.location || '';
   kiosks.value = (defaults.kiosks || []).join(', ');
+  qty.value = defaults.input_qty ?? '';
+  const qtyHint = form.querySelector('.report-qty-hint');
+  if (qtyHint) {
+    const hasAutoQty = Number(defaults.input_qty) > 0;
+    qtyHint.hidden = !hasAutoQty;
+    qtyHint.textContent = hasAutoQty
+      ? `이동 이력 자동 계산: 총 투입 ${Number(defaults.input_in_qty || 0).toLocaleString()} − 중간 회수 ${Number(defaults.input_out_qty || 0).toLocaleString()} = ${Number(defaults.input_qty).toLocaleString()}벌`
+      : '';
+  }
   form.querySelector('.miu-badge').hidden = !defaults.is_known_store;
   fields.hidden = false;
   submit.disabled = false;
