@@ -9,12 +9,18 @@
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const end = w => ({ x: w.x2, y: w.y2 });
   const isWall = o => o.type === 'wall';
-  const vertical = o => o.angle % 180 !== 0;
+  const radians = angle => angle * Math.PI / 180;
+  function rotation(angle) {
+    const a = radians(angle);
+    const cos = Math.cos(a), sin = Math.sin(a);
+    return angle % 90 === 0 ? [Math.round(cos), Math.round(sin)] : [cos, sin];
+  }
   const point = (p, view) => ({ x: view.x + p.x * view.z, y: view.y + p.y * view.z });
   const box = (a, b) => ({ l: Math.min(a.x, b.x), r: Math.max(a.x, b.x), t: Math.min(a.y, b.y), b: Math.max(a.y, b.y) });
   function bounds(o) {
     if (isWall(o)) return box(o, end(o));
-    const w = (vertical(o) ? o.h : o.w) / 2, h = (vertical(o) ? o.w : o.h) / 2;
+    const [cos, sin] = rotation(o.angle || 0).map(Math.abs);
+    const w = (o.w * cos + o.h * sin) / 2, h = (o.w * sin + o.h * cos) / 2;
     return { l: o.x - w, r: o.x + w, t: o.y - h, b: o.y + h };
   }
   function union(rects) {
@@ -68,7 +74,12 @@
     const rack = hanger(o), high = o.type === 'hanger_high';
     c.save();
     c.translate(p.x, p.y);
-    c.rotate((o.type === 'door' ? o.angle : vertical(o) ? 90 : 0) * Math.PI / 180);
+    let a = o.angle || 0;
+    if (o.type !== 'door') {
+      a = (a % 180 + 180) % 180;
+      if (a > 90) a -= 180;
+    }
+    c.rotate(radians(a));
     c.fillStyle = rack ? palette.get(o.category) : color;
     if (o.type === 'round') {
       c.beginPath();
@@ -111,8 +122,8 @@
         if (rack && !miniature && h >= 12) {
           badge = Math.min(19, h * 0.52);
           c.save();
-          if (vertical(o)) c.rotate(-Math.PI / 2);
-          const right = (vertical(o) ? h : w) / 2, top = -(vertical(o) ? w : h) / 2;
+          if (a === 90) c.rotate(-Math.PI / 2);
+          const right = (a === 90 ? h : w) / 2, top = -(a === 90 ? w : h) / 2;
           c.fillStyle = high ? '#090909' : '#475569';
           c.fillRect(right - badge, top, badge, badge);
           c.font = `700 ${badge * 0.8}px ${font}`;
@@ -126,7 +137,7 @@
         const size = Math.min(21, h * 0.49, w * 0.26);
         c.font = `700 ${size}px ${font}`;
         const max = w - badge - 8;
-        const x = (vertical(o) ? badge : -badge) / 2;
+        const x = (a === 90 ? badge : -badge) / 2;
         if (rack || o.type === 'hanger_empty') {
           const tw = Math.min(max, c.measureText(text).width) + 3;
           c.fillStyle = rack ? palette.get(text) : color;
@@ -292,12 +303,17 @@
       item.y2 += dy;
     }
   }
-  function rotate(group) {
+  function rotate(group, step = 90) {
     const b = union(group.map(bounds)), x = (b.l + b.r) / 2, y = (b.t + b.b) / 2;
+    const [cos, sin] = rotation(step);
+    function turn(px, py) {
+      const dx = px - x, dy = py - y;
+      return [x + dx * cos - dy * sin, y + dx * sin + dy * cos];
+    }
     for (const o of group) {
-      [o.x, o.y] = [x - (o.y - y), y + (o.x - x)];
-      if (isWall(o)) [o.x2, o.y2] = [x - (o.y2 - y), y + (o.x2 - x)];
-      else o.angle = (o.angle + 90) % 360;
+      if (group.length > 1 || isWall(o)) [o.x, o.y] = turn(o.x, o.y);
+      if (isWall(o)) [o.x2, o.y2] = turn(o.x2, o.y2);
+      else o.angle = ((o.angle || 0) + step + 360) % 360;
     }
   }
   function contains(o, p, zoom) {
@@ -307,8 +323,11 @@
       return dist(p, { x: o.x + dx * u, y: o.y + dy * u }) * zoom <= 6;
     }
     if (o.type === 'round') return dist(o, p) <= o.w / 2;
-    const b = bounds(o), tolerance = o.type.startsWith('mirror') ? Math.max(10 / zoom, 12) : 2 / zoom;
-    return p.x >= b.l - tolerance && p.x <= b.r + tolerance && p.y >= b.t - tolerance && p.y <= b.b + tolerance;
+    const [cos, sin] = rotation(-(o.angle || 0));
+    const dx = p.x - o.x, dy = p.y - o.y;
+    const tolerance = o.type.startsWith('mirror') ? Math.max(10 / zoom, 12) : 2 / zoom;
+    return Math.abs(dx * cos - dy * sin) <= o.w / 2 + tolerance &&
+      Math.abs(dx * sin + dy * cos) <= o.h / 2 + tolerance;
   }
 
   const history = new WeakMap();
@@ -377,10 +396,22 @@
       c.strokeStyle = '#2563eb';
       c.lineWidth = 2;
       for (const o of selected) {
-        const b = bounds(o);
+        c.save();
         if (isWall(o)) line(c, point(o, view), point(end(o), view), '#2563eb', 5);
-        else c.strokeRect(view.x + b.l * view.z - 3, view.y + b.t * view.z - 3,
-          (b.r - b.l) * view.z + 6, (b.b - b.t) * view.z + 6);
+        else {
+          const p = point(o, view), w = o.w * view.z, h = o.h * view.z;
+          c.translate(p.x, p.y);
+          c.rotate(radians(o.angle || 0));
+          if (o.type === 'round') {
+            c.beginPath();
+            c.arc(0, 0, w / 2 + 3, 0, 2 * Math.PI);
+            c.stroke();
+          } else {
+            const dh = o.type.startsWith('mirror') ? Math.max(h, 8) : h;
+            c.strokeRect(-w / 2 - 3, -dh / 2 - 3, w + 6, dh + 6);
+          }
+        }
+        c.restore();
       }
       if (drag?.kind === 'marquee') {
         const a = point(drag.origin, view), b = point(cursor, view);
@@ -442,10 +473,14 @@
         if (isWall(o) || ['mirror_large', 'etc_table'].includes(o.type)) {
           extra = btn('resize', isWall(o) ? '벽 길이 수정' : '크기 수정', 'ruler');
         }
-        if (!isWall(o)) extra += `<small>${o.w} × ${o.h}cm ${esc(o.category)}</small>`;
+        if (!isWall(o)) {
+          const angle = (o.angle || 0) % 360;
+          extra += `<small>${o.w} × ${o.h}cm${angle ? ' · ' + angle + '°' : ''} ${esc(o.category)}</small>`;
+        }
       }
       $('#selection').innerHTML = `<h3>${text}</h3>${extra}${o ? `<div class="row">
-        ${btn('rotate', '회전')}${btn('duplicate', '복제')}${btn('delete', '삭제')}</div>` :
+        ${btn('rotate', '45° 회전', '', '45')}${btn('rotate', '90° 회전', '', '90')}
+        ${btn('duplicate', '복제')}${btn('delete', '삭제')}</div>` :
         '<small>집기를 클릭해 선택하거나 빈 곳을 드래그해 여러 개를 선택하세요.</small>'}`;
     }
     function refresh() {
@@ -569,6 +604,7 @@
       if (action === 'help') {
         return modal('편집 단축키', `<p class="note">Shift + 클릭 또는 빈 곳 드래그 · 여러 개 선택
 R · 90° 회전
+Shift + R · 45° 회전
 Ctrl / Cmd + D · 복제
 Ctrl / Cmd + C, V · 복사, 붙여넣기
 Delete / Backspace · 삭제
@@ -632,7 +668,7 @@ Esc · 선택 해제, 도구 취소</p>`, '확인');
         }
         category = value;
         for (const o of selected.filter(hanger)) o.category = value;
-      } else if (action === 'rotate' && first) rotate(selected);
+      } else if (action === 'rotate' && first) rotate(selected, Number(value) || 90);
       else if (action === 'delete') {
         floor.items = floor.items.filter(o => !selected.includes(o));
         selected = [];
@@ -840,7 +876,7 @@ Esc · 선택 해제, 도구 취소</p>`, '확인');
         { r: 'rotate', delete: 'delete', backspace: 'delete' };
       if (Object.hasOwn(actions, key)) {
         e.preventDefault();
-        command(actions[key]).catch(fail);
+        command(actions[key], key === 'r' && e.shiftKey ? 45 : undefined).catch(fail);
       }
     }
     if (editing) {

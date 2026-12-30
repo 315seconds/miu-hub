@@ -214,7 +214,7 @@ textarea { resize: vertical; }
 .tools label { font-size: 13px; display: flex; align-items: center; gap: 5px; padding-inline: 6px; min-height: 44px; cursor: pointer; }
 .tools .row { gap: 0; }
 #selection { border-bottom: 1px solid var(--line); margin-bottom: 14px; padding-bottom: 10px; }
-#selection .row button { flex: 1; }
+#selection .row { display: grid; grid-template-columns: 1fr 1fr; margin-top: 6px; }
 #palette { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 10px 0; gap: 4px; }
 #palette button { gap: 0; padding: 4px; min-height: 40px; justify-content: flex-start; }
 #palette .dot { margin-right: 5px; }
