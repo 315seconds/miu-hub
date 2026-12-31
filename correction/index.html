@@ -6,8 +6,8 @@
 <title>정정 · 이력 — 마켓인유</title>
 <meta name="theme-color" content="#ffffff">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612310537">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612310537">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612311446">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612311446">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 <style>
 body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(--miu-ink); word-break: keep-all; }
@@ -48,11 +48,11 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
 .look.bad { color: var(--miu-error-text); }
 .hist-more { display: block; margin: 12px auto 0; }
 </style>
-<script src="/miu-hub/shared/config.js?v=202612310537"></script>
+<script src="/miu-hub/shared/config.js?v=202612311446"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612310537"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612310537"></script>
-<script src="/miu-hub/shared/ui.js?v=202612310537"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612311446"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612311446"></script>
+<script src="/miu-hub/shared/ui.js?v=202612311446"></script>
 </head>
 <body>
 
@@ -137,7 +137,7 @@ function renderFound() {
 
 function saleRow(r) {
   const refunded = !!r.refund_date;
-  const open = S.act && S.act.id === r.id;
+  const open = S.act && String(S.act.id) === String(r.id);
   return `<div class="item" data-sale="${r.id}">
     <div class="l1"><span class="n">${esc(r.sold_date)} · ${won(r.price)}</span>
       <span>${refunded ? `<span class="badge warn">환불 ${esc(r.refund_date)}</span>` : ''}${r.quantity > 1 ? `<span class="badge">수량 ${r.quantity}</span>` : ''}</span></div>
@@ -175,7 +175,7 @@ function onClick(e) {
   if (t.dataset.more) return loadHist(S.histBc, true);
   const kind = t.dataset.act;
   if (kind === 'cancel') S.act = null;
-  else S.act = { kind, id: Number(t.dataset.id) };
+  else S.act = { kind, id: t.dataset.id };
   renderFound();
   if (S.act?.kind === 'barcode') {
     const to = $('f-to');
@@ -210,7 +210,7 @@ function rpcMessage(e) {
 }
 
 async function run() {
-  const sale = S.sales.find((r) => r.id === S.act?.id);
+  const sale = S.sales.find((r) => String(r.id) === String(S.act?.id));
   if (!sale) return;
   const reason = $('f-reason').value.trim();
   if (!reason) return fstatus('사유를 입력하세요', 'err');

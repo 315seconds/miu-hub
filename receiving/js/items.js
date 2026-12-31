@@ -199,11 +199,12 @@ async function fetchItemData(bc) {
   });
   if (sold) {
     timeline.push({
-      type:  'sold',
-      ts:    sold.sold_date,
-      store: sold.store,
-      price: sold.price,
-      note:  invItem.note,
+      type:       'sold',
+      ts:         sold.sold_date,
+      store:      sold.store,
+      price:      sold.price,
+      list_price: invItem.price,
+      note:       invItem.note,
     });
     if (sold.refund_date) {
       timeline.push({
@@ -290,7 +291,7 @@ function renderSingle(data) {
         <div class="tl-item"><span class="tl-icon"><i class="ph-bold ph-shopping-bag"></i></span>
           <div class="tl-body">
             <div class="tl-main" style="color:var(--miu-success-text)">판매 완료 — ${escapeHtml(ev.store || '—')}</div>
-            <div class="tl-sub">₩${ev.price ? ev.price.toLocaleString() : '—'}${ev.note ? ' · 메모: ' + escapeHtml(ev.note) : ''}</div>
+            <div class="tl-sub">₩${ev.price ? ev.price.toLocaleString() : '—'}${formatSoldDiscount(ev)}${ev.note ? ' · 메모: ' + escapeHtml(ev.note) : ''}</div>
           </div><span class="tl-date">${(ev.ts || '').slice(0, 10)}</span>
         </div>`;
       if (ev.type === 'refund') {
@@ -325,11 +326,21 @@ const TL_TYPE_FILL = {
   refund: 'FFFDE8E8', // light red
 };
 
+function formatSoldDiscount(ev) {
+  const soldPrice = Number(ev.price);
+  const listPrice = Number(ev.list_price);
+  if (!Number.isFinite(soldPrice) || !Number.isFinite(listPrice) || listPrice <= 0 || soldPrice <= 0) return '';
+  if (soldPrice >= listPrice) return '';
+  const pct = Math.round((1 - soldPrice / listPrice) * 100);
+  if (pct <= 0) return '';
+  return ` (정가 ₩${listPrice.toLocaleString()} · ${pct}% 할인)`;
+}
+
 function tlDetailText(ev) {
   if (ev.type === 'ingest') return `입고 (₩${(ev.price ?? 0).toLocaleString()})`;
   if (ev.type === 'move')   return `${ev.from_location || '?'} → ${ev.to_location || '?'}`;
   if (ev.type === 'price')  return `₩${(ev.old_price ?? 0).toLocaleString()} → ₩${(ev.new_price ?? 0).toLocaleString()}`;
-  if (ev.type === 'sold')   return `${ev.store || '-'} 매장 · ₩${(ev.price ?? 0).toLocaleString()}`;
+  if (ev.type === 'sold')   return `${ev.store || '-'} 매장 · ₩${(ev.price ?? 0).toLocaleString()}${formatSoldDiscount(ev)}`;
   if (ev.type === 'refund') return ev.refund_type === '중복결제환불' ? '중복결제 환불' : '환불 (반납)';
   return '';
 }
@@ -524,7 +535,7 @@ async function toggleTimeline(card) {
           <div class="tl-item"><span class="tl-icon"><i class="ph-bold ph-shopping-bag"></i></span>
             <div class="tl-body">
               <div class="tl-main" style="color:var(--miu-success-text)">판매 완료 — ${escapeHtml(ev.store || '—')}</div>
-              <div class="tl-sub">₩${ev.price ? ev.price.toLocaleString() : '—'}${ev.note ? ' · 메모: ' + escapeHtml(ev.note) : ''}</div>
+              <div class="tl-sub">₩${ev.price ? ev.price.toLocaleString() : '—'}${formatSoldDiscount(ev)}${ev.note ? ' · 메모: ' + escapeHtml(ev.note) : ''}</div>
             </div><span class="tl-date">${(ev.ts || '').slice(0, 10)}</span>
           </div>`;
         if (ev.type === 'refund') {
