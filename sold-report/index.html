@@ -39,6 +39,12 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 #results .miu-chip-row { padding-block: 4px; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
 @media (min-width: 520px) { .grid { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+@media (min-width: 768px) {
+  #categories, #results .miu-chip-row {
+    flex-wrap: wrap; overflow-x: visible; padding-right: 0;
+    -webkit-mask-image: none; mask-image: none;
+  }
+}
 @media (min-width: 800px) { .grid { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; } }
 .product {
   display: flex; flex-direction: column; padding: 0; overflow: hidden;
