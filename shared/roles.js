@@ -45,13 +45,14 @@
         return [
           { key: 'home',   label: '홈',     icon: 'ph-house',            href: '/miu-hub/' },
           { key: 'manual', label: '매장업무', icon: 'ph-list-checks',      href: '/miu-hub/manual/' },
+          { key: 'sold',   label: '판매내역', icon: 'ph-flame',            href: '/miu-hub/sold-report/' },
           { key: 'move',   label: '이동',   icon: 'ph-arrows-left-right', href: '/miu-hub/move/' },
           { key: 'items',  label: '조회',   icon: 'ph-magnifying-glass', href: '/miu-hub/receiving/items.html' },
         ];
       case 'manager':
         return [
           { key: 'home',     label: '홈',   icon: 'ph-house',                href: '/miu-hub/' },
-          { key: 'sold',     label: '일별 판매 내역', icon: 'ph-flame',                href: '/miu-hub/sold-report/' },
+          { key: 'sold',     label: '판매내역', icon: 'ph-flame',                href: '/miu-hub/sold-report/' },
           { key: 'analysis', label: '분석', icon: 'ph-chart-bar-horizontal', href: '/miu-hub/category-analysis/' },
           { key: 'menu',     label: '전체', icon: 'ph-squares-four',         action: 'menu' },
         ];
@@ -89,6 +90,7 @@
       case 'store_staff':
         return [
           { title: '체크리스트 · 매뉴얼', desc: '오늘 체크 · 메모 · 대처법', icon: 'ph-list-checks', href: '/miu-hub/manual/', primary: true },
+          { title: '판매 내역', desc: '지점별 · 카테고리 · 사진 · 재고', icon: 'ph-flame', href: '/miu-hub/sold-report/' },
           { title: '물류 이동', desc: '매장간 이동 처리', icon: 'ph-arrows-left-right', href: '/miu-hub/move/' },
           { title: '통합 물건 조회', desc: '바코드 · 위치 · 이력 검색', icon: 'ph-magnifying-glass', href: '/miu-hub/receiving/items.html' },
         ];
@@ -96,7 +98,7 @@
         return [
           { title: '카테고리 판매 분석', desc: '행거당 판매 · 재고 · 비교', icon: 'ph-chart-bar-horizontal', href: '/miu-hub/category-analysis/', primary: true },
           { title: '월별 · 팝업 리포트', desc: '월별 · 팝업 아카이브', icon: 'ph-chart-line-up', href: '/miu-hub/report/' },
-          { title: '일별 판매 내역', desc: '지점별 · 빠른판매', icon: 'ph-flame', href: '/miu-hub/sold-report/' },
+          { title: '판매 내역', desc: '지점별 · 카테고리 · 빠른판매', icon: 'ph-flame', href: '/miu-hub/sold-report/' },
           { title: '매장 현황판', desc: '재고 · 나이 분포 · 월매출', icon: 'ph-chart-bar', href: '/miu-hub/dashboard/' },
         ];
       case 'online':
@@ -117,7 +119,7 @@
       default:
         return [
           { title: '매장 현황판', desc: '재고 · 나이 분포 · 월매출', icon: 'ph-chart-bar', href: '/miu-hub/dashboard/', primary: true },
-          { title: '일별 판매 내역', desc: '지점별 · 빠른판매', icon: 'ph-flame', href: '/miu-hub/sold-report/' },
+          { title: '판매 내역', desc: '지점별 · 카테고리 · 빠른판매', icon: 'ph-flame', href: '/miu-hub/sold-report/' },
           { title: '월별 · 팝업 리포트', desc: '월별 · 팝업 아카이브', icon: 'ph-chart-line-up', href: '/miu-hub/report/' },
           { title: '사입 통계', desc: '차시별 회수율 · 출처별 판매', icon: 'ph-coins', href: '/miu-hub/purchase/' },
         ];
@@ -168,11 +170,14 @@
     }
     groups.push({ label: '조회 · 출력', items: lookupItems });
 
-    const analysisItems = [];
+    const analysisItems = [
+      { title: '판매 내역', desc: '지점별 · 카테고리 · 사진 · 재고', icon: 'ph-flame', href: '/miu-hub/sold-report/', keywords: ['일별', '판매', '사진', '재고'] },
+    ];
     if (!isStaff) {
-      analysisItems.push(
+      analysisItems.unshift(
         { title: '매장 현황판', desc: '재고 · 나이 분포 · 월매출', icon: 'ph-chart-bar', href: '/miu-hub/dashboard/', keywords: ['대시보드', '철수'] },
-        { title: '일별 판매 내역', desc: '지점별 · 빠른판매', icon: 'ph-flame', href: '/miu-hub/sold-report/', keywords: ['일별', '판매'] },
+      );
+      analysisItems.push(
         { title: '월별 · 팝업 리포트', desc: '월별 · 팝업 아카이브', icon: 'ph-chart-line-up', href: '/miu-hub/report/', keywords: ['키오스크', '엑셀'] },
         { title: '사입 통계', desc: '차시별 회수율 · 출처별 판매', icon: 'ph-coins', href: '/miu-hub/purchase/', keywords: ['원가', '회수율', '차시'] },
       );

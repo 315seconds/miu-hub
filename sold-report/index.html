@@ -3,761 +3,518 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>일별 판매 내역 · 마켓인유</title>
+<title>판매 내역 · 마켓인유</title>
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612310419">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612310419">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612310537">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612310537">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 <style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-
-:root {
-  --brand:     var(--miu-primary);
-  --bg:        var(--miu-canvas);
-  --surface:   var(--miu-surface-card);
-  --fg:        var(--miu-ink);
-  --fg2:       var(--miu-body);
-  --fg3:       var(--miu-muted);
-  --line:      var(--miu-hairline);
-  --r:         12px;
-  --fast-bg:   color-mix(in srgb, var(--miu-primary) 14%, var(--miu-canvas));  --fast-fg:  var(--miu-primary-active);
-  --mid-bg:    color-mix(in srgb, var(--miu-warning) 20%, var(--miu-canvas));  --mid-fg:   var(--miu-warning-text);
-  --norm-bg:   color-mix(in srgb, var(--miu-success) 12%, var(--miu-canvas));  --norm-fg:  var(--miu-success-text);
-  --slow-bg:   var(--miu-surface-soft);  --slow-fg:  var(--miu-muted);
+[hidden] { display: none !important; }
+body, button, input, select { font-variant-numeric: tabular-nums; }
+body { word-break: keep-all; overflow-wrap: anywhere; }
+.miu-header { padding-block: 6px; }
+.row { display: flex; gap: 8px; align-items: center; }
+#presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+#presets button { justify-content: center; padding: 0 4px; }
+.miu-chip-btn:not([aria-pressed=true]), #sort { background-color: var(--miu-surface-card); }
+#custom input { min-width: 0; flex: 1; padding-inline: 6px; }
+#period { margin: 14px 0; }
+#stores {
+  position: sticky; top: var(--miu-header-h); z-index: 5; margin: 0 -16px;
+  background: var(--miu-surface-card); border-top: 1px solid var(--miu-hairline);
 }
-
-body {
-  font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  background: var(--miu-canvas);
-  color: var(--fg);
-  -webkit-font-smoothing: antialiased;
-  min-height: 100dvh;
+#stores .miu-tabs { padding-left: 4px; }
+#summary { flex-wrap: wrap; margin: 16px 0 10px; }
+#summary strong { margin-left: auto; color: var(--miu-primary); }
+#categories { padding-block: 4px; }
+.stock { font-size: 13px; font-weight: 500; }
+.low {
+  padding: 4px 6px; border-radius: var(--miu-r-sm); color: var(--miu-warning-text);
+  background: color-mix(in srgb, var(--miu-warning) 20%, var(--miu-surface-card)); font-weight: 700;
 }
-
-/* ── 날짜/요약 헤더 — 스크롤과 함께 흘려보낸다(매장 탭만 sticky) ── */
-.report-head {
-  background: var(--miu-canvas);
-  padding: 12px 16px 8px;
+#sort { width: auto; font-size: 16px; padding-left: 10px; appearance: none; -webkit-appearance: none; }
+.miu-menu-search { margin: 0; min-width: 0; flex: 1; }
+.miu-menu-search input { font-size: 16px; background: var(--miu-surface-card); }
+#results h3 { margin: 18px 0 8px; }
+#results .miu-chip-row { padding-block: 4px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+@media (min-width: 520px) { .grid { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+@media (min-width: 800px) { .grid { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; } }
+.product {
+  display: flex; flex-direction: column; padding: 0; overflow: hidden;
+  font: 13px/1.45 var(--miu-sans); font-variant-numeric: tabular-nums; text-align: left; cursor: pointer;
 }
-.date-trigger {
-  position: relative;
-  display: inline-flex; align-items: center; gap: 8px;
-  min-height: var(--miu-tap);
-  cursor: pointer;
+.product:hover { border-color: var(--miu-primary); }
+.photo {
+  display: grid; place-items: center; position: relative; aspect-ratio: 3/4; width: 100%;
+  background: var(--miu-surface-soft); color: var(--miu-muted); font-size: 24px;
 }
-.date-trigger i { font-size: 20px; color: var(--miu-primary); }
-.date-trigger input[type=date] {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  opacity: 0; cursor: pointer; font-size: 16px;
-}
-.report-date {
-  font-family: var(--miu-sans);
-  font-size: 22px; font-weight: 700; letter-spacing: -0.4px;
-}
-.report-kpi {
-  display: flex; flex-wrap: wrap; gap: 6px 20px;
-  font-size: 13px; color: var(--fg2);
-  margin-bottom: 14px;
-}
-.kpi-val { font-weight: 700; color: var(--fg); }
-.kpi-fast { color: var(--fast-fg); font-weight: 700; }
-
-/* ── 매장 탭 ── */
-.store-tabs {
-  display: flex; gap: 0; overflow-x: auto;
-  scrollbar-width: none;
-  position: sticky; top: var(--miu-header-h); z-index: 9;
-  background: var(--miu-surface-card);
-  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
-  padding: 0 8px;
-}
-.store-tabs:empty { display: none; }
-.store-tabs::-webkit-scrollbar { display: none; }
-.tab {
-  flex-shrink: 0;
-  min-height: var(--miu-tap); padding: 0 14px;
-  font-size: 14px; font-weight: 600; color: var(--miu-muted);
-  cursor: pointer; border-bottom: 2px solid transparent;
-  white-space: nowrap; background: none; border-top: none; border-left: none; border-right: none;
-  transition: color .15s, border-color .15s;
-}
-.tab.active { color: var(--brand); border-bottom-color: var(--brand); }
-
-/* ── 빠른판매 하이라이트 ── */
-.highlight-section {
-  margin: 12px 14px 0;
-}
-.highlight-label {
-  display: flex; align-items: center; gap: 8px;
-  margin-bottom: 10px;
-}
-.highlight-title {
-  font-size: 14px; font-weight: 800;
-}
-.highlight-sub {
-  font-size: 13px; color: var(--fg3); font-weight: 500;
-}
-.highlight-scroll {
-  display: flex; gap: 10px; overflow-x: auto;
-  padding-bottom: 14px; scrollbar-width: none;
-}
-.highlight-scroll::-webkit-scrollbar { display: none; }
-
-/* 하이라이트 미니 카드 */
-.mini-card {
-  flex-shrink: 0;
-  width: 120px;
-  background: var(--surface);
-  border-radius: 10px;
-  overflow: hidden;
-  box-shadow: 0 1px 6px rgba(0,0,0,.07);
-}
-.mini-photo-area {
-  position: relative;
-  aspect-ratio: 3/4;
-  background: var(--miu-surface-card);
-  overflow: hidden;
-  display: flex; align-items: center; justify-content: center;
-}
-.mini-photo-area img {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-}
-.mini-no-photo { font-size: 12px; color: var(--miu-muted); }
-.mini-info {
-  padding: 7px 8px 8px;
-}
-.mini-price { font-size: 13px; font-weight: 800; }
-.mini-store { font-size: 12px; color: var(--fg3); margin-top: 1px; }
-
-/* ── 본문 ── */
-.main { padding: 4px 14px 60px; }
-
-/* ── 섹션 구분선 ── */
-.section-divider {
-  display: flex; align-items: center; gap: 10px;
-  padding: 20px 0 12px; scroll-margin-top: var(--miu-header-h);
-}
-.section-divider-line { flex: 1; height: 1px; background: var(--line); }
-.section-divider-label {
-  font-size: 12px; font-weight: 700; color: var(--fg3);
-  letter-spacing: .06em; white-space: nowrap;
-}
-
-.store-block { margin-bottom: 8px; } /* scroll-margin-top은 JS에서 동적 설정 */
-.store-name-row {
-  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
-  padding: 0 0 10px;
-}
-.store-nm { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
-.store-meta { font-size: 13px; color: var(--fg3); }
-.store-fast-note { font-size: 13px; color: var(--fast-fg); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
-
-/* ── 카드 그리드 ── */
-.card-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-}
-@media (min-width: 440px) {
-  .card-grid { grid-template-columns: repeat(3, 1fr); }
-}
-@media (min-width: 640px) {
-  .card-grid { grid-template-columns: repeat(4, 1fr); gap: 12px; }
-}
-
-/* ── 상품 카드 ── */
-.card {
-  background: var(--surface);
-  border-radius: var(--r);
-  overflow: hidden;
-  box-shadow: 0 1px 6px rgba(0,0,0,.07);
-}
-
-.card-photo-area {
-  position: relative;
-  aspect-ratio: 3/4;
-  background: var(--miu-surface-card);
-  overflow: hidden;
-  display: flex; align-items: center; justify-content: center;
-}
-.card-photo-area img {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
-}
-.card-no-photo { font-size: 12px; color: var(--miu-muted); }
-
-/* 가격 오버레이 */
-.price-pill {
-  position: absolute; top: 8px; right: 8px; z-index: 2;
-  background: rgba(255,255,255,0.93);
-  backdrop-filter: blur(6px);
-  border-radius: 20px;
-  padding: 4px 9px;
-  font-size: 13px; font-weight: 800; color: var(--fg);
-  line-height: 1.2;
-}
-
-/* 카테고리 오버레이 */
-.cat-pill {
-  position: absolute; top: 8px; left: 8px; z-index: 2;
-  background: rgba(0,0,0,.52);
-  backdrop-filter: blur(6px);
-  border-radius: 6px;
-  padding: 3px 7px;
-  font-size: 12px; font-weight: 700; color: #fff;
-}
-
-/* 판매속도 오버레이 띠 */
-.speed-strip {
-  position: absolute; bottom: 0; left: 0; right: 0; z-index: 2;
-  padding: 6px 10px;
-  font-size: 12px; font-weight: 800;
-  line-height: 1.2;
-}
-.mini-card .speed-strip { padding: 6px 8px; white-space: nowrap; }
-.speed-strip.fast { background: var(--fast-bg); color: var(--fast-fg); }
-.speed-strip.mid  { background: var(--mid-bg);  color: var(--mid-fg);  }
-.speed-strip.norm { background: var(--norm-bg); color: var(--norm-fg); }
-.speed-strip.slow { background: color-mix(in srgb, var(--miu-surface-soft) 92%, transparent); color: var(--slow-fg); }
-
-/* 카드 하단 */
-.card-foot {
-  padding: 8px 9px 10px;
-}
-.staff-row {
-  display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 5px;
-}
-.staff-chip {
-  font-size: 12px; color: var(--fg3);
-  background: var(--miu-surface-soft);
-  border-radius: 4px;
-  padding: 2px 6px;
-}
-.brand-text {
-  font-size: 13px; font-weight: 700; color: var(--fg2);
-  margin-bottom: 3px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.barcode-text {
-  font-family: var(--miu-mono);
-  font-size: 13px; color: var(--fg3);
-  letter-spacing: .02em;
-}
-
-/* ── 범례 (인라인 텍스트) ── */
-.legend-bar {
-  display: flex; flex-wrap: wrap; gap: 8px;
-  padding: 10px 14px;
-  font-size: 13px; color: var(--fg3);
-  align-items: center; border-bottom: 1px solid var(--line);
-}
-.legend-dot {
-  display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 3px;
-}
+.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.photo .miu-badge { position: absolute; max-width: calc(100% - 12px); }
+.price { bottom: 6px; right: 6px; background: var(--miu-surface-card); font-size: 14px; font-weight: 700; }
+.category { top: 6px; left: 6px; background: rgba(17,24,39,.78); color: var(--miu-on-dark); }
+.speed { width: 100%; padding: 5px 8px; font-weight: 700; }
+.fast { background: color-mix(in srgb, var(--miu-primary) 14%, var(--miu-canvas)); color: var(--miu-primary-active); }
+.mid { background: color-mix(in srgb, var(--miu-warning) 20%, var(--miu-canvas)); color: var(--miu-warning-text); }
+.norm { background: color-mix(in srgb, var(--miu-success) 12%, var(--miu-canvas)); color: var(--miu-success-text); }
+.slow { background: var(--miu-surface-soft); color: var(--miu-muted); }
+.foot { display: grid; width: 100%; gap: 3px; padding: 9px; color: var(--miu-body); }
+.brand { font-size: 15px; color: var(--miu-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.staff { display: flex; flex-wrap: wrap; gap: 3px; margin-block: 3px; }
+.staff .miu-badge { padding: 2px 5px; border-radius: var(--miu-r-sm); }
+.mini { flex: 0 0 102px; border-radius: var(--miu-r-md); }
+.mini .speed { text-align: center; padding-inline: 2px; }
+.mini .price { font-size: 13px; }
+body:has(dialog[open]) { overflow: hidden; }
+dialog { margin: auto; border: 0; width: min(480px, 94vw); max-width: none; background: transparent; }
+dialog::backdrop { background: rgba(17,24,39,.76); }
+.miu-modal { max-width: none; max-height: 92dvh; background: var(--miu-surface-card); }
+.miu-modal-head { padding: 4px 8px 4px 16px; }
+.miu-modal-body { padding: 0; }
+#detail .photo { height: 46dvh; aspect-ratio: auto; }
+#detail img { object-fit: contain; }
+.info { padding: 14px 16px; display: grid; gap: 5px; }
+.info strong { color: var(--miu-primary); margin-block: 4px; }
+.miu-modal-actions button { flex: 1; }
 </style>
-  <!-- auth-migration: 로그인 가드 -->
-  <script src="/miu-hub/shared/config.js?v=202612310419"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/miu-hub/shared/supabase-client.js?v=202612310419"></script>
-  <script src="/miu-hub/shared/auth-guard.js?v=202612310419"></script>
-  <script src="/miu-hub/shared/ui.js?v=202612310419"></script>
-  <script src="/miu-hub/shared/roles.js?v=202612310419"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/miu-hub/shared/config.js?v=202612310537"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612310537"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612310537"></script>
+<script src="/miu-hub/shared/fmt.js?v=202612310537"></script>
+<script src="/miu-hub/shared/ui.js?v=202612310537"></script>
+<script src="/miu-hub/shared/roles.js?v=202612310537"></script>
 </head>
 <body>
-
-<!-- 상단 네비 (새 디자인) -->
 <header class="miu-header">
-  <a href="/miu-hub/" class="miu-header-back" aria-label="허브로">
-    <i class="ph-bold ph-caret-left"></i>
-  </a>
+  <a class="miu-header-back" href="/miu-hub/" aria-label="허브로"><i class="ph-bold ph-caret-left"></i></a>
   <div class="miu-header-title">
-    <div class="miu-header-eyebrow">분석 › 일별 판매 내역</div>
-    <h1 class="miu-header-h1">일별 판매 내역</h1>
+    <div class="miu-header-eyebrow">분석 › 판매 내역</div>
+    <h1 class="miu-header-h1">판매 내역</h1>
   </div>
-  <div class="miu-header-actions">
-    <button class="miu-icon-btn" id="btn-prev" aria-label="전날">
-      <i class="ph-bold ph-caret-left"></i>
-    </button>
-    <button class="miu-icon-btn" id="btn-next" aria-label="다음날" disabled>
-      <i class="ph-bold ph-caret-right"></i>
-    </button>
+  <div class="miu-header-actions" id="dayNav">
+    <button class="miu-icon-btn" id="prev" aria-label="전날"><i class="ph-bold ph-caret-left"></i></button>
+    <button class="miu-icon-btn" id="next" aria-label="다음날"><i class="ph-bold ph-caret-right"></i></button>
   </div>
 </header>
-
-<!-- 날짜/KPI 헤더: 날짜를 누르면 달력으로 바로 이동 -->
-<div class="report-head" id="report-head">
-  <label class="date-trigger" aria-label="날짜 선택">
-    <span class="report-date" id="report-date">불러오는 중…</span>
-    <i class="ph-bold ph-calendar-blank"></i>
-    <input type="date" id="date-pick">
-  </label>
-  <div class="report-kpi" id="report-kpi"></div>
-</div>
-<div class="store-tabs" id="store-tabs"></div>
-
-<!-- 범례 -->
-<div class="legend-bar">
-  <span><span class="legend-dot" style="background:var(--fast-fg)"></span><i class="ph-bold ph-fire"></i> 3일 이내 — 가격 높였어도 될 가능성</span>
-  <span><span class="legend-dot" style="background:var(--mid-fg)"></span><i class="ph-bold ph-lightning"></i> 4–7일</span>
-</div>
-
-<!-- 메인 콘텐츠 -->
-<div id="app-body">
-  <div class="miu-loading"><span class="miu-spinner"></span>데이터 로딩 중</div>
-</div>
-
+<main class="miu-page wide">
+  <div id="presets" role="group" aria-label="판매 기간">
+    <button class="miu-chip-btn" data-days="1">어제</button>
+    <button class="miu-chip-btn" data-days="3">최근 3일</button>
+    <button class="miu-chip-btn" data-days="7">최근 7일</button>
+    <button class="miu-chip-btn" data-days="0">직접 선택</button>
+  </div>
+  <div id="custom" class="miu-mt-sm" hidden>
+    <div class="row">
+      <input class="miu-input" id="start" type="date" aria-label="시작일"> ~
+      <input class="miu-input" id="end" type="date" aria-label="종료일">
+    </div>
+    <p id="note" role="status" class="miu-field-hint miu-mt-xs"></p>
+  </div>
+  <div id="period" class="miu-title-lg row"></div>
+  <div id="stores" hidden><div id="tabs" class="miu-tabs" role="group" aria-label="매장"></div></div>
+  <div id="filters" hidden>
+    <div id="summary" class="row"></div>
+    <div id="categories" class="miu-chip-row" role="group" aria-label="카테고리"></div>
+    <div id="stockNote" class="miu-field-hint" role="status"></div>
+    <div class="row miu-mt-sm">
+      <label class="miu-menu-search">
+        <i class="ph-bold ph-magnifying-glass"></i>
+        <input type="search" id="search" placeholder="브랜드 · 바코드 검색" aria-label="브랜드, 바코드, 카테고리, 입고·가격수정 담당자 검색">
+      </label>
+      <select class="miu-select" id="sort" aria-label="판매 정렬">
+        <option value="speed">빠른판매순</option>
+        <option value="date">최신판매순</option>
+        <option value="price">가격높은순</option>
+      </select>
+    </div>
+  </div>
+  <div id="results"></div>
+</main>
+<dialog id="lightbox" aria-label="판매 상세">
+  <div class="miu-modal">
+    <div class="miu-modal-head">
+      <h2 class="miu-modal-title">판매 상세 <span id="position" class="miu-body-sm"></span></h2>
+      <button id="close" class="miu-icon-btn" aria-label="닫기" autofocus><i class="ph-bold ph-x"></i></button>
+    </div>
+    <div id="detail" class="miu-modal-body" aria-live="polite"></div>
+    <div class="miu-modal-actions">
+      <button id="before" class="miu-btn miu-btn-secondary"><i class="ph-bold ph-caret-left"></i> 이전</button>
+      <button id="after" class="miu-btn miu-btn-primary">다음 <i class="ph-bold ph-caret-right"></i></button>
+    </div>
+  </div>
+</dialog>
 <script>
-// ── 설정 ──────────────────────────────────────────────────────────────
-const SB_URL = window.MIU_CONFIG.SUPABASE_URL;
-const KST_OFFSET = 9 * 60; // KST = UTC+9
-
-// ── 날짜 유틸 ────────────────────────────────────────────────────────
-function todayKST() {
-  const d = new Date(Date.now() + KST_OFFSET * 60000);
-  return d.toISOString().slice(0, 10);
-}
-function kstYesterday() {
-  const d = new Date(Date.now() + KST_OFFSET * 60000 - 86400000);
-  return d.toISOString().slice(0, 10);
-}
-function addDays(dateStr, n) {
-  const d = new Date(dateStr + 'T00:00:00Z');
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
-function daysBetween(from, to) {
-  if (!from || !to) return null;
-  const a = new Date(from.slice(0,10)+'T00:00:00Z');
-  const b = new Date(to.slice(0,10)+'T00:00:00Z');
-  return Math.round((b - a) / 86400000);
-}
-function formatDate(str) {
-  const d = new Date(str + 'T00:00:00Z');
-  const dow = ['일','월','화','수','목','금','토'][d.getUTCDay()];
-  return `${d.getUTCFullYear()}년 ${d.getUTCMonth()+1}월 ${d.getUTCDate()}일 (${dow})`;
-}
-function displayStore(raw) {
-  return raw.replace('공동판매', '').trim();
-}
-function h(s) {
-  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const { esc, dateShort, dateFull, won, num } = window.miuFmt;
+const DAY = 86400000;
+const iso = time => new Date(time).toISOString().slice(0, 10);
+const kst = time => iso(time + 9 * 3600000);
+const shift = (day, n) => iso(Date.parse(day) + n * DAY);
+const elapsed = (from, to) => from ? (Date.parse(to) - Date.parse(from)) / DAY : null;
+const storeName = raw => raw?.trim().replace(/^공동판매/, '').trim() || '매장 미상';
+function category(raw) {
+  const value = raw?.trim();
+  return value?.toUpperCase() === 'PK' ? 'PK셔츠' : value || '미분류';
 }
 
-// ── Supabase fetch ────────────────────────────────────────────────────
-// 로그인한 직원의 세션 토큰으로 요청한다. 공개 키만으로는 데이터를 읽을 수 없다.
-async function sbHeaders() {
-  const { data } = await window.sb.auth.getSession();
-  const token = data.session?.access_token;
-  if (!token) throw new Error('로그인이 필요해요. 다시 로그인해 주세요.');
-  return {
-    apikey: window.MIU_CONFIG.SUPABASE_ANON_KEY,
-    Authorization: `Bearer ${token}`,
-    Accept: 'application/json',
-  };
-}
-
-async function sbGet(table, params) {
-  const qs = new URLSearchParams(params).toString();
-  const r = await fetch(`${SB_URL}/rest/v1/${table}?${qs}`, { headers: await sbHeaders() });
-  if (!r.ok) throw new Error(`Supabase ${table}: ${r.status}`);
-  return r.json();
-}
-
-async function sbChunked(table, base, key, values, size = 200) {
-  const out = [];
-  for (let i = 0; i < values.length; i += size) {
-    const chunk = values.slice(i, i + size);
-    const p = { ...base, [key]: `in.(${chunk.join(',')})` };
-    const rows = await sbGet(table, p);
-    out.push(...rows);
+async function pages(table, params) {
+  const { SUPABASE_URL, SUPABASE_ANON_KEY } = window.MIU_CONFIG;
+  const url = new URL(SUPABASE_URL + '/rest/v1/' + table);
+  for (const [key, value] of Object.entries(params)) {
+    for (const v of [value].flat()) url.searchParams.append(key, v);
   }
-  return out;
+  const rows = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data } = await window.sb.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) throw new Error('다시 로그인해 주세요.');
+    const response = await fetch(url, { headers: {
+      apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + token,
+      Accept: 'application/json', 'Range-Unit': 'items', Range: offset + '-' + (offset + 999)
+    } });
+    if (response.status === 416 && offset && response.headers.get('Content-Range') === '*/' + offset) break;
+    if (!response.ok) throw new Error('조회 오류 (' + response.status + ')');
+    const page = await response.json();
+    rows.push(...page);
+    if (page.length < 1000) break;
+  }
+  return rows;
 }
 
-// ── 데이터 페치 ──────────────────────────────────────────────────────
-async function loadReport(dateStr) {
-  // 1. 판매 데이터 (PB 제외)
-  const soldRaw = await sbGet('sold_items', {
-    sold_date: `eq.${dateStr}`,
-    price: 'gt.0',
-    select: 'barcode,store,sold_date,price',
+async function lookup(table, key, values, select, extra = {}) {
+  const ids = [...new Set(values.filter(Boolean))];
+  const rows = [];
+  for (let i = 0; i < ids.length; i += 200) {
+    const chunk = ids.slice(i, i + 200).map(v => /^[\w-]+$/.test(v) ? v : JSON.stringify(v));
+    rows.push(...await pages(table, { select, order: key, ...extra, [key]: 'in.(' + chunk.join(',') + ')' }));
+  }
+  return rows;
+}
+
+async function sales(start, end) {
+  const raw = await pages('sold_items', {
+    select: 'barcode,store,sold_date,price', sold_date: ['gte.' + start, 'lte.' + end],
+    price: 'gt.0', order: 'sold_date.desc,barcode,store,price'
   });
-  const sold = soldRaw.filter(r => !r.barcode.toUpperCase().startsWith('PB'));
-  if (!sold.length) return [];
-
-  const barcodes = [...new Set(sold.map(r => r.barcode))];
-
-  // 2. 재고 정보
-  const invRows = await sbChunked('inventory_items', {
-    select: 'barcode,category,photo_url,session_id,hanger_id,created_at,brand',
-  }, 'barcode', barcodes);
-  const invMap = Object.fromEntries(invRows.map(r => [r.barcode, r]));
-
-  // 3. 입고 세션 + 행거
-  const sessionIds = [...new Set(invRows.filter(r => r.session_id).map(r => r.session_id))];
-  const sessionMap = {};
-  if (sessionIds.length) {
-    const sRows = await sbChunked('inventory_sessions', {
-      select: 'id,session_date',
-    }, 'id', sessionIds);
-    for (const r of sRows) sessionMap[r.id] = r;
+  const sold = raw.filter(r => r.barcode && !/^PB/i.test(r.barcode.trim()));
+  const codes = sold.map(r => r.barcode);
+  const [inventory, scans, changes] = await Promise.all([
+    lookup('inventory_items', 'barcode', codes, 'barcode,category,photo_url,session_id,hanger_id,created_at,brand'),
+    lookup('session_items', 'barcode', codes, 'barcode,session_id', {
+      is_submitted: 'eq.true', is_error: 'eq.false', order: 'barcode,session_id'
+    }),
+    lookup('price_changes', 'barcode', codes, 'barcode,changed_by,changed_at', { order: 'barcode,changed_at.desc' })
+  ]);
+  const [sessions, hangers, moves] = await Promise.all([
+    lookup('inventory_sessions', 'id', inventory.map(r => r.session_id), 'id,session_date'),
+    lookup('inventory_hangers', 'id', inventory.map(r => r.hanger_id), 'id,submitted_by'),
+    lookup('move_sessions', 'id', scans.map(r => r.session_id), 'id,to_location,approved_at', { status: 'eq.approved' })
+  ]);
+  const byCode = new Map(inventory.map(r => [r.barcode, r]));
+  const intake = new Map(sessions.map(r => [r.id, r.session_date]));
+  const staff = new Map(hangers.map(r => [r.id, r.submitted_by]));
+  const byId = new Map(moves.map(r => [r.id, r]));
+  const arrivals = new Map();
+  for (const scan of scans) {
+    const move = byId.get(scan.session_id);
+    if (!move?.approved_at) continue;
+    if (!arrivals.has(scan.barcode)) arrivals.set(scan.barcode, []);
+    arrivals.get(scan.barcode).push({ store: storeName(move.to_location), day: kst(Date.parse(move.approved_at)) });
   }
+  const editors = new Map();
+  for (const r of changes) if (!editors.has(r.barcode)) editors.set(r.barcode, r.changed_by);
 
-  const hangerIds = [...new Set(invRows.filter(r => r.hanger_id).map(r => r.hanger_id))];
-  const hangerMap = {};
-  if (hangerIds.length) {
-    const hRows = await sbChunked('inventory_hangers', {
-      select: 'id,submitted_by',
-    }, 'id', hangerIds);
-    for (const r of hRows) hangerMap[r.id] = r;
-  }
-
-  // 4. 이동이력 (session_items → move_sessions)
-  const siRows = await sbChunked('session_items', {
-    is_submitted: 'eq.true',
-    is_error:     'eq.false',
-    select:       'barcode,session_id',
-  }, 'barcode', barcodes);
-
-  const msIds = [...new Set(siRows.map(r => r.session_id))];
-  const msMap = {};
-  if (msIds.length) {
-    const msRows = await sbChunked('move_sessions', {
-      status: 'eq.approved',
-      select: 'id,to_location,approved_at,created_by',
-    }, 'id', msIds);
-    for (const r of msRows) if (r.approved_at) msMap[r.id] = r;
-  }
-
-  // 바코드별 이동이력 조합 (approved_at 내림차순)
-  const movesMap = {};
-  for (const si of siRows) {
-    const ms = msMap[si.session_id];
-    if (!ms) continue;
-    (movesMap[si.barcode] = movesMap[si.barcode] || []).push(ms);
-  }
-  for (const bc in movesMap) {
-    movesMap[bc].sort((a, b) => b.approved_at.localeCompare(a.approved_at));
-  }
-
-  // 5. 가격수정 이력 (바코드별 최신 1건)
-  const pcRows = await sbChunked('price_changes', {
-    select: 'barcode,changed_by,changed_at',
-    order:  'changed_at.desc',
-  }, 'barcode', barcodes);
-  const pcMap = {};
-  for (const r of pcRows) if (!pcMap[r.barcode]) pcMap[r.barcode] = r;
-
-  // 6. 조합
-  return sold.map(s => {
-    const bc   = s.barcode;
-    const inv  = invMap[bc];
-    const sess = inv?.session_id ? sessionMap[inv.session_id] : null;
-    const moves = movesMap[bc] || [];
-    const loc  = displayStore(s.store);
-    const lastMove = moves.find(m => (m.to_location || '').trim() === loc);
-
-    const receiveDate = sess?.session_date || inv?.created_at?.slice(0, 10) || null;
-    const daysSinceReceive = daysBetween(receiveDate, s.sold_date);
-    const daysSinceMove    = lastMove?.approved_at ? daysBetween(lastMove.approved_at.slice(0,10), s.sold_date) : null;
-
+  return sold.map(({ barcode, store: rawStore, sold_date: day, price }) => {
+    const inv = byCode.get(barcode) || {};
+    const store = storeName(rawStore);
+    let received = intake.get(inv.session_id) || (inv.created_at && kst(Date.parse(inv.created_at)));
+    if (received > day) received = null;
+    let arrived = null;
+    for (const move of arrivals.get(barcode) || []) {
+      if (move.store === store && move.day <= day && (!arrived || move.day > arrived)) arrived = move.day;
+    }
+    const rd = elapsed(received, day), md = elapsed(arrived, day);
     return {
-      barcode:         bc,
-      store:           s.store,
-      price:           s.price,
-      category:        inv?.category || '',
-      photoUrl:        inv?.photo_url || '',
-      brand:           inv?.brand || '',
-      daysSinceReceive,
-      daysSinceMove,
-      receivedBy:      hangerMap[inv?.hanger_id]?.submitted_by || '',
-      priceChangedBy:  pcMap[bc]?.changed_by || '',
+      barcode, store, day, price: Number(price), received, arrived, rd, md, speed: md ?? rd ?? Infinity,
+      category: category(inv.category), brand: inv.brand || '', photo: inv.photo_url,
+      receivedBy: staff.get(inv.hanger_id) || '', priceChangedBy: editors.get(barcode) || ''
     };
   });
 }
 
-// ── 속도 계산 ─────────────────────────────────────────────────────────
-// 이동 타이밍(빠른판매 판단 기준) + 입고 타이밍(총 보유기간)을 함께 표시
-function speedInfo(item) {
-  const md = item.daysSinceMove;
-  const rd = item.daysSinceReceive;
-
-  // 이동 데이터가 있으면 이동 기준으로 속도 분류
-  if (md !== null) {
-    let cls, base;
-    if (md === 0)      { cls = 'fast'; base = '당일 판매 <i class="ph-bold ph-fire"></i>'; }
-    else if (md <= 3)  { cls = 'fast'; base = `이동 ${md}일 <i class="ph-bold ph-fire"></i>`; }
-    else if (md <= 7)  { cls = 'mid';  base = `이동 ${md}일 <i class="ph-bold ph-lightning"></i>`; }
-    else               { cls = 'slow'; base = `이동 ${md}일`; }
-    const text = rd !== null ? `${base} · 입고 ${rd}일` : base;
-    return { cls, text };
+function counts(rows) {
+  const map = new Map();
+  for (const row of rows) {
+    const name = category(row.category);
+    map.set(name, (map.get(name) || 0) + 1);
   }
+  return map;
+}
 
-  // 이동 데이터 없으면 입고 기준
-  if (rd !== null) {
-    if (rd === 0)  return { cls: 'fast', text: '당일 판매 <i class="ph-bold ph-fire"></i>' };
-    if (rd <= 3)   return { cls: 'fast', text: `입고 ${rd}일 <i class="ph-bold ph-fire"></i>` };
-    if (rd <= 7)   return { cls: 'mid',  text: `입고 ${rd}일 <i class="ph-bold ph-lightning"></i>` };
-    return { cls: 'slow', text: `입고 ${rd}일` };
+const stockCache = new Map();
+let groups, items, filtered, selected, request = 0;
+const descending = (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko');
+
+async function showStock(store) {
+  const note = $('stockNote');
+  note.textContent = '현재 재고 확인 중…';
+  if (!stockCache.has(store)) {
+    stockCache.set(store, pages('inventory_items', {
+      select: 'category', location: 'eq.' + store, status: 'eq.in_stock', order: 'barcode'
+    }).then(counts).catch(error => {
+      stockCache.delete(store);
+      throw error;
+    }));
   }
-
-  return { cls: '', text: '' };
-}
-
-// ── 렌더 ─────────────────────────────────────────────────────────────
-function renderCard(item, mini = false) {
-  const sp   = speedInfo(item);
-  const photo = item.photoUrl
-    ? `<img src="${h(item.photoUrl)}" loading="lazy" onerror="this.remove()" alt="">`
-    : `<span class="${mini?'mini-no-photo':'card-no-photo'}">사진없음</span>`;
-  const speed = sp.text ? `<div class="speed-strip ${sp.cls}">${sp.text}</div>` : '';
-  const price = `<div class="price-pill">${item.price.toLocaleString()}원</div>`;
-  const cat   = item.category ? `<div class="cat-pill">${h(item.category)}</div>` : '';
-
-  if (mini) {
-    const miniSpeed = sp.text ? `<div class="speed-strip ${sp.cls}">${sp.text.replace(/ · 입고 \d+일$/, '')}</div>` : '';
-    return `<div class="mini-card">
-      <div class="mini-photo-area">${photo}${miniSpeed}</div>
-      <div class="mini-info">
-        <div class="mini-price">${item.price.toLocaleString()}원</div>
-        <div class="mini-store">${h(displayStore(item.store))}</div>
-      </div>
-    </div>`;
-  }
-
-  const staff = [
-    item.receivedBy     ? `<span class="staff-chip">입고 ${h(item.receivedBy)}</span>`     : '',
-    item.priceChangedBy ? `<span class="staff-chip">가격 ${h(item.priceChangedBy)}</span>` : '',
-  ].filter(Boolean).join('');
-
-  return `<div class="card">
-    <div class="card-photo-area">
-      ${photo}${price}${cat}${speed}
-    </div>
-    <div class="card-foot">
-      ${item.brand ? `<div class="brand-text">${h(item.brand)}</div>` : ''}
-      ${staff ? `<div class="staff-row">${staff}</div>` : ''}
-      <div class="barcode-text">${h(item.barcode)}</div>
-    </div>
-  </div>`;
-}
-
-function sortItems(items) {
-  return [...items].sort((a, b) => {
-    const sa = a.daysSinceMove ?? a.daysSinceReceive ?? 9999;
-    const sb = b.daysSinceMove ?? b.daysSinceReceive ?? 9999;
-    if (sa !== sb) return sa - sb;       // 속도 오름차순
-    return b.price - a.price;            // 가격 내림차순
-  });
-}
-
-function renderStoreBlock(storeName, items) {
-  const display = displayStore(storeName);
-  const total   = items.reduce((s, i) => s + i.price, 0);
-  const fast    = items.filter(i => (i.daysSinceMove ?? i.daysSinceReceive ?? 99) <= 3).length;
-  const fastNote = fast ? `<span class="store-fast-note"><i class="ph-bold ph-fire"></i> ${fast}건 빠른판매</span>` : '';
-  const cards   = sortItems(items).map(i => renderCard(i)).join('');
-
-  return `<div class="store-block" id="store-${h(storeName)}">
-    <div class="store-name-row">
-      <span class="store-nm">${h(display)}</span>
-      <span class="store-meta">${items.length}건 · ${total.toLocaleString()}원</span>
-      ${fastNote}
-    </div>
-    <div class="card-grid">${cards}</div>
-  </div>`;
-}
-
-function renderFull(items) {
-  // 빠른판매 필터
-  const fast = items.filter(i => (i.daysSinceMove ?? i.daysSinceReceive ?? 99) <= 3);
-
-  // 매장별 그룹 (건수 내림차순)
-  const byStore = {};
-  for (const item of items) {
-    (byStore[item.store] = byStore[item.store] || []).push(item);
-  }
-  const stores = Object.entries(byStore).sort((a, b) => b[1].length - a[1].length);
-
-  let html = '';
-
-  // 빠른판매 하이라이트 띠
-  if (fast.length) {
-    const miniCards = fast.map(i => renderCard(i, true)).join('');
-    html += `<div class="highlight-section">
-      <div class="highlight-label">
-        <span class="highlight-title"><i class="ph-bold ph-fire"></i> 빠른판매 ${fast.length}건</span>
-        <span class="highlight-sub">가격 재검토 고려</span>
-      </div>
-      <div class="highlight-scroll">${miniCards}</div>
-    </div>`;
-  }
-
-  // 섹션 구분선
-  html += `<div class="section-divider">
-    <div class="section-divider-line"></div>
-    <div class="section-divider-label">매장별 전체 판매</div>
-    <div class="section-divider-line"></div>
-  </div>`;
-
-  // 매장별 블록
-  html += stores.map(([name, its]) => renderStoreBlock(name, its)).join('');
-
-  return `<div class="main">${html}</div>`;
-}
-
-// ── KPI / 탭 헤더 ────────────────────────────────────────────────────
-function updateHeader(dateStr, items) {
-  document.getElementById('report-date').textContent = formatDate(dateStr);
-
-  const total   = items.reduce((s, i) => s + i.price, 0);
-  const fast    = items.filter(i => (i.daysSinceMove ?? i.daysSinceReceive ?? 99) <= 3).length;
-  const fastPct = items.length ? Math.round(fast / items.length * 100) : 0;
-
-  document.getElementById('report-kpi').innerHTML = `
-    <span>총 <span class="kpi-val">${items.length}건</span></span>
-    <span>합계 <span class="kpi-val">${total.toLocaleString()}원</span></span>
-    ${fast ? `<span class="kpi-fast"><i class="ph-bold ph-fire"></i> 빠른판매 ${fast}건 (${fastPct}%)</span>` : ''}
-  `;
-
-  // 매장 탭
-  const byStore = {};
-  for (const item of items) (byStore[item.store] = byStore[item.store] || []).push(item);
-  const sorted = Object.entries(byStore).sort((a, b) => b[1].length - a[1].length);
-
-  const tabs = document.getElementById('store-tabs');
-  tabs.innerHTML = sorted.map(([name, its], idx) => `
-    <button class="tab${idx===0?' active':''}" data-store="${h(name)}">
-      ${h(displayStore(name))} ${its.length}
-    </button>
-  `).join('');
-
-  tabs.querySelectorAll('.tab').forEach(btn => {
-    btn.addEventListener('click', () => {
-      tabs.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      btn.classList.add('active');
-      const el = document.getElementById(`store-${btn.dataset.store}`);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  });
-}
-
-// ── 스크롤 헬퍼 ──────────────────────────────────────────────────────
-
-// sticky 헤더 전체 높이를 기준으로 store-block의 scroll-margin-top을 동적 설정
-function updateScrollMargins() {
-  const navH  = document.querySelector('.miu-header').offsetHeight;
-  const headH = document.querySelector('#store-tabs').offsetHeight;
-  const margin = navH + headH + 6; // +6px 여유
-  document.querySelectorAll('.store-block').forEach(el => {
-    el.style.scrollMarginTop = margin + 'px';
-  });
-}
-
-// 스크롤 위치에 따라 탭 active 상태 자동 갱신
-let _spyCleanup = null;
-function setupScrollSpy() {
-  if (_spyCleanup) _spyCleanup();
-
-  const tabs = document.getElementById('store-tabs');
-  const blocks = [...document.querySelectorAll('.store-block')];
-  if (!blocks.length) return;
-
-  const handler = () => {
-    const navH  = document.querySelector('.miu-header').offsetHeight;
-    const headH = document.querySelector('#store-tabs').offsetHeight;
-    const threshold = window.scrollY + navH + headH + 20;
-
-    let current = null;
-    for (const block of blocks) {
-      if (block.offsetTop <= threshold) current = block;
-    }
-    if (!current) return;
-    const store = current.id.replace(/^store-/, '');
-    tabs.querySelectorAll('.tab').forEach(t => {
-      t.classList.toggle('active', t.dataset.store === store);
-    });
-  };
-
-  window.addEventListener('scroll', handler, { passive: true });
-  _spyCleanup = () => window.removeEventListener('scroll', handler);
-}
-
-// ── 앱 상태 ──────────────────────────────────────────────────────────
-let currentDate = kstYesterday();
-const today     = todayKST();
-
-function setDateNav() {
-  document.getElementById('btn-prev').disabled = false;
-  document.getElementById('btn-next').disabled = currentDate >= today;
-  const pick = document.getElementById('date-pick');
-  pick.value = currentDate;
-  pick.max = today;
-}
-
-async function renderDate(dateStr) {
-  const body = document.getElementById('app-body');
-  const head = document.getElementById('report-date');
-  head.textContent = formatDate(dateStr);
-  document.getElementById('report-kpi').innerHTML = '';
-  document.getElementById('store-tabs').innerHTML = '';
-  body.innerHTML = `<div class="miu-loading"><span class="miu-spinner"></span>불러오는 중</div>`;
-
   try {
-    const items = await loadReport(dateStr);
+    const stock = await stockCache.get(store);
+    if (items !== groups.get(store)) return;
+    for (const badge of $('categories').querySelectorAll('.stock')) {
+      const n = stock.get(badge.parentElement.dataset.cat) || 0;
+      badge.textContent = '재고 ' + num(n);
+      badge.classList.toggle('low', n <= Number(badge.dataset.sold));
+    }
+    note.innerHTML = '<span class="low">재고</span> 현재 재고가 기간 판매량 이하인 항목';
+  } catch {
+    if (items !== groups.get(store)) return;
+    note.innerHTML = '재고를 확인하지 못했어요. <button class="miu-btn miu-btn-ghost">다시 시도</button>';
+    note.querySelector('button').onclick = () => showStock(store);
+  }
+}
 
-    if (!items.length) {
-      body.innerHTML = `<div class="miu-state">
-        <div class="miu-state-icon"><i class="ph-bold ph-tray"></i></div>
-        <div class="miu-state-title">판매 데이터 없음</div>
-        <div class="miu-state-desc">${h(dateStr)}</div>
-      </div>`;
-      document.getElementById('report-date').textContent = formatDate(dateStr);
-      document.getElementById('report-kpi').innerHTML = '';
+function selectStore(store) {
+  items = groups.get(store);
+  selected = '';
+  for (const tab of $('tabs').children) {
+    const active = tab.dataset.store === store;
+    tab.classList.toggle('on', active);
+    tab.setAttribute('aria-pressed', active);
+  }
+  $('summary').innerHTML = `<h2 class="miu-title-lg">${esc(store)}</h2>
+    <span class="miu-body-sm">판매 ${num(items.length)}건</span>
+    <strong>${won(items.reduce((total, it) => total + it.price, 0))}</strong>`;
+  $('categories').innerHTML = `<button class="miu-chip-btn" data-cat="" aria-pressed="true">전체 ${num(items.length)}</button>` +
+    [...counts(items)].sort(descending).map(([cat, sold]) =>
+      `<button class="miu-chip-btn" data-cat="${esc(cat)}" aria-pressed="false">${esc(cat)} ${num(sold)} · <span class="stock" data-sold="${sold}">재고 —</span></button>`
+    ).join('');
+  $('categories').scrollLeft = 0;
+  $('stockNote').textContent = '';
+  if (items.length) showStock(store);
+  render();
+}
+
+function photo(it, large = false) {
+  return `<span class="photo"><i class="ph-bold ph-image-square" aria-label="사진 없음"></i>
+    ${it.photo ? `<img src="${esc(it.photo)}" alt="${esc(it.brand || it.category)}" loading="${large ? 'eager' : 'lazy'}" decoding="async" onerror="this.remove()">` : ''}
+    ${large ? '' : `<span class="miu-badge category">${esc(it.category)}</span><span class="miu-badge price">${won(it.price)}</span>`}
+  </span>`;
+}
+
+function speedStrip({ speed, md, rd }, mini) {
+  const tone = speed <= 3 ? 'fast' : speed <= 7 ? 'mid' : speed <= 14 ? 'norm' : 'slow';
+  const icon = speed <= 3 ? '<i class="ph-bold ph-fire"></i>' : speed <= 7 ? '<i class="ph-bold ph-lightning"></i>' : '';
+  let text = '기간 미상';
+  if (speed === 0) text = '당일 판매';
+  else if (md !== null) text = '이동 ' + md + '일';
+  else if (rd !== null) text = '입고 ' + rd + '일';
+  if (!mini && md !== null && rd !== null) text += ' · 입고 ' + rd + '일';
+  return `<span class="speed ${tone}">${icon} ${text}</span>`;
+}
+
+function stamp(day, ref) {
+  const [, m, d] = day.split('-');
+  return (day.slice(0,4) === ref.slice(0,4) ? '' : day.slice(2,4) + '/') + (+m) + '/' + (+d);
+}
+
+function card(it, index, mini = false) {
+  const staff = [
+    it.receivedBy && `<span class="miu-badge">입고 ${esc(it.receivedBy)}</span>`,
+    it.priceChangedBy && `<span class="miu-badge">가격 ${esc(it.priceChangedBy)}</span>`
+  ].join('');
+  return `<button class="miu-card product ${mini ? 'mini' : ''}" data-index="${index}" aria-haspopup="dialog">
+    ${photo(it)}${speedStrip(it, mini)}
+    ${mini ? '' : `<span class="foot">
+      <b class="brand">${esc(it.brand || '브랜드 미상')}</b>
+      <b>${dateShort(it.day)} 판매</b>
+      <span>${it.received ? '입고 ' + stamp(it.received, it.day) + ' (' + it.rd + '일)' : '입고일 미상'}</span>
+      <span>${it.arrived ? '도착 ' + stamp(it.arrived, it.day) + ' (' + it.md + '일)' : '매장 이동 기록 없음'}</span>
+      ${staff ? '<span class="staff">' + staff + '</span>' : ''}
+      <span class="miu-text-muted">${esc(it.barcode)}</span>
+    </span>`}
+  </button>`;
+}
+
+function empty(title) {
+  return `<div class="miu-state"><div class="miu-state-icon"><i class="ph-bold ph-tray"></i></div>
+    <div class="miu-state-title">${title}</div></div>`;
+}
+
+function render() {
+  const query = $('search').value.trim().toLowerCase();
+  const mode = $('sort').value;
+  filtered = items.filter(it => (!selected || it.category === selected) &&
+    (!query || [it.brand, it.barcode, it.category, it.receivedBy, it.priceChangedBy].some(v => v.toLowerCase().includes(query))));
+  filtered.sort((a, b) => {
+    if (mode === 'speed' && a.speed !== b.speed) return a.speed - b.speed;
+    if (mode === 'date' && a.day !== b.day) return b.day.localeCompare(a.day);
+    return b.price - a.price || b.day.localeCompare(a.day);
+  });
+  if (!filtered.length) {
+    $('results').innerHTML = empty(items.length ? '조건에 맞는 물건이 없어요' : '이 기간에 판매 내역이 없어요');
+    return;
+  }
+  const fast = [];
+  const cards = filtered.map((it, i) => {
+    if (it.speed <= 3) fast.push(card(it, i, true));
+    return card(it, i);
+  });
+  $('results').innerHTML = `
+    ${fast.length ? `<h3 class="row miu-title-md"><i class="ph-bold ph-fire miu-text-primary"></i> 빠른판매 ${num(fast.length)}건
+      <span class="miu-field-hint">도착 또는 입고 후 3일 이내</span></h3>
+      <div class="miu-chip-row">${fast.join('')}</div>` : ''}
+    <h3 class="miu-title-md">${esc(filtered[0].store)} · ${esc(selected || '전체')} ${num(filtered.length)}건</h3>
+    <div class="grid">${cards.join('')}</div>`;
+}
+
+const dialog = $('lightbox');
+let current;
+function detail(index) {
+  const it = filtered[index];
+  if (!it) return;
+  current = index;
+  $('position').textContent = (index + 1) + ' / ' + filtered.length;
+  $('before').disabled = index === 0;
+  $('after').disabled = index === filtered.length - 1;
+  $('detail').innerHTML = `${photo(it, true)}
+    <div class="info">
+      <div class="miu-body-sm">${esc(it.category)} · ${esc(it.barcode)}</div>
+      <h3 class="miu-title-lg">${esc(it.brand || '브랜드 미상')}</h3>
+      <strong>${esc(it.store)} · ${dateFull(it.day)} 판매 · ${won(it.price)}</strong>
+      <div>${it.received ? '입고 ' + stamp(it.received, it.day) + ' → 판매까지 ' + it.rd + '일' : '입고일 미상'}</div>
+      <div>${it.arrived ? esc(it.store) + ' 도착 ' + stamp(it.arrived, it.day) + ' → 판매까지 ' + it.md + '일' : '매장 이동 기록 없음'}</div>
+      <div class="miu-body-sm miu-mt-xs">입고 담당자　${esc(it.receivedBy || '기록 없음')}</div>
+      <div class="miu-body-sm">가격수정 담당자　${esc(it.priceChangedBy || '기록 없음')}</div>
+    </div>`;
+  if (!dialog.open) dialog.showModal();
+  $('detail').scrollTop = 0;
+}
+$('results').onclick = e => {
+  const button = e.target.closest('[data-index]');
+  if (button) detail(Number(button.dataset.index));
+};
+$('before').onclick = () => detail(current - 1);
+$('after').onclick = () => detail(current + 1);
+$('close').onclick = () => dialog.close();
+dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
+document.addEventListener('keydown', e => {
+  if (!dialog.open) return;
+  if (e.key === 'Escape') dialog.close();
+  else if (e.key === 'ArrowLeft') detail(current - 1);
+  else if (e.key === 'ArrowRight') detail(current + 1);
+  else return;
+  e.preventDefault();
+});
+
+$('tabs').onclick = e => {
+  const button = e.target.closest('[data-store]');
+  if (button && !button.classList.contains('on')) selectStore(button.dataset.store);
+};
+$('categories').onclick = e => {
+  const button = e.target.closest('[data-cat]');
+  if (!button) return;
+  selected = button.dataset.cat;
+  for (const chip of $('categories').children) chip.setAttribute('aria-pressed', chip === button);
+  render();
+};
+$('sort').onchange = $('search').oninput = render;
+
+async function load(start, end) {
+  const id = ++request;
+  $('stores').hidden = $('filters').hidden = true;
+  $('results').innerHTML = '<div class="miu-loading" role="status"><span class="miu-spinner"></span>판매 내역을 불러오는 중…</div>';
+  try {
+    const [locations, rows] = await Promise.all([
+      pages('locations', { select: 'name', kind: 'eq.store', is_active: 'eq.true', order: 'name' }),
+      sales(start, end)
+    ]);
+    if (id !== request) return;
+    groups = new Map(locations.map(r => [storeName(r.name), []]));
+    for (const it of rows) {
+      if (!groups.has(it.store)) groups.set(it.store, []);
+      groups.get(it.store).push(it);
+    }
+    const stores = [...groups].map(([name, list]) => [name, list.length]).sort(descending);
+    if (!stores.length) {
+      $('results').innerHTML = empty('판매 내역이 없어요');
       return;
     }
-
-    updateHeader(dateStr, items);
-    body.innerHTML = renderFull(items);
-    // sticky 헤더 높이 확정 후 scroll-margin 재계산 + 스파이 시작
-    requestAnimationFrame(() => {
-      updateScrollMargins();
-      setupScrollSpy();
-    });
-
-  } catch(err) {
-    body.innerHTML = `<div class="miu-state">
-      <div class="miu-state-icon"><i class="ph-bold ph-warning"></i></div>
-      <div class="miu-state-title">데이터를 불러오지 못했어요</div>
-      <div class="miu-state-desc">${h(String(err))}</div>
-      <button class="miu-btn miu-btn-primary" onclick="renderDate(currentDate)">다시 시도</button>
-    </div>`;
+    $('tabs').innerHTML = stores.map(([name, count]) =>
+      `<button class="miu-tab" data-store="${esc(name)}">${esc(name)} ${num(count)}</button>`
+    ).join('');
+    $('stores').hidden = $('filters').hidden = false;
+    $('tabs').scrollLeft = 0;
+    $('search').value = '';
+    selectStore(stores[0][0]);
+  } catch (error) {
+    if (id !== request) return;
+    $('results').innerHTML = `<div class="miu-fail"><div class="miu-alert" role="alert">
+      판매 내역을 불러오지 못했어요. ${esc(error.message)}</div>
+      <button class="miu-btn miu-btn-primary">다시 시도</button></div>`;
+    $('results').querySelector('button').onclick = () => load(start, end);
   }
 }
 
-// ── 이벤트 ───────────────────────────────────────────────────────────
-document.getElementById('btn-prev').addEventListener('click', () => {
-  currentDate = addDays(currentDate, -1);
-  setDateNav();
-  renderDate(currentDate);
-});
-document.getElementById('btn-next').addEventListener('click', () => {
-  if (currentDate >= today) return;
-  currentDate = addDays(currentDate, 1);
-  setDateNav();
-  renderDate(currentDate);
-});
-document.getElementById('date-pick').addEventListener('change', e => {
-  const v = e.target.value;
-  if (!v) return;
-  currentDate = v > today ? today : v;
-  setDateNav();
-  renderDate(currentDate);
-});
+let start, end;
+function range(a, b, preset, edited = 'end') {
+  const today = kst(Date.now());
+  if (a > today) a = today;
+  if (b > today) b = today;
+  if (a > b) {
+    if (edited === 'start') b = a;
+    else a = b;
+  }
+  const capped = elapsed(a, b) >= 7;
+  if (capped) {
+    if (edited === 'start') b = shift(a, 6);
+    else a = shift(b, -6);
+  }
+  $('note').textContent = capped ? '선택한 날짜에 맞춰 최대 7일로 조정했어요.' : '오늘까지 최대 7일을 선택할 수 있어요.';
+  $('start').max = $('end').max = today;
+  $('start').value = a;
+  $('end').value = b;
+  $('custom').hidden = preset !== 0;
+  $('dayNav').hidden = a !== b;
+  $('next').disabled = b >= today;
+  for (const chip of $('presets').children) chip.setAttribute('aria-pressed', Number(chip.dataset.days) === preset);
+  $('period').textContent = a === b ? dateFull(a) : dateFull(a) + ' ~ ' + dateShort(b);
+  if (start === a && end === b) return;
+  start = a;
+  end = b;
+  load(a, b);
+}
 
-// ── 초기 실행 ─────────────────────────────────────────────────────────
-setDateNav();
-renderDate(currentDate);
+function choose(days) {
+  const yesterday = shift(kst(Date.now()), -1);
+  if (days) range(shift(yesterday, 1 - days), yesterday, days);
+  else range(start, end, 0);
+}
+$('presets').onclick = e => {
+  const chip = e.target.closest('[data-days]');
+  if (chip) choose(Number(chip.dataset.days));
+};
+$('start').onchange = $('end').onchange = e => range($('start').value || start, $('end').value || end, 0, e.target.id);
+function step(n) {
+  const day = shift(start, n);
+  range(day, day, day === shift(kst(Date.now()), -1) ? 1 : 0);
+}
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+choose(1);
+window.miuMountBottomNav('sold');
+})();
 </script>
-<script>window.miuMountBottomNav('sold')</script>
 </body>
 </html>
