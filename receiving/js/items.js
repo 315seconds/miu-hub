@@ -127,7 +127,8 @@ document.getElementById('clear-btn').addEventListener('click', clearAll);
 
 // ── Supabase 조회 ─────────────────────────────────────────────────────────────
 async function fetchItemData(bc) {
-  const [invRes, moveRes, priceRes, soldRes] = await Promise.all([
+  const bcUpper = String(bc || '').trim().toUpperCase();
+  const [invRes, moveRes, priceRes, soldRes, corrRes] = await Promise.all([
     sb.from('inventory_items')
       .select('*, inventory_hangers(category, submitted_by, inventory_sessions(location, barcode_prefix, session_date, created_by))')
       .eq('barcode', bc),
@@ -143,12 +144,17 @@ async function fetchItemData(bc) {
     sb.from('sold_items')
       .select('*')
       .eq('barcode', bc),
+    sb.from('corrections')
+      .select('id,kind,barcode,related_barcode,sold_date,reason,created_by,created_at')
+      .or(`barcode.eq.${bcUpper},related_barcode.eq.${bcUpper}`)
+      .order('created_at', { ascending: true }),
   ]);
 
-  const invItem = (invRes.data || [])[0] || null;
-  const moves   = moveRes.data || [];
-  const prices  = priceRes.data || [];
-  const sold    = (soldRes.data || [])[0] || null;
+  const invItem     = (invRes.data || [])[0] || null;
+  const moves       = moveRes.data || [];
+  const prices      = priceRes.data || [];
+  const sold        = (soldRes.data || [])[0] || null;
+  const corrections = corrRes.data || [];
 
   if (!invItem) return { items: [], timeline: [], q: bc };
 
@@ -214,6 +220,18 @@ async function fetchItemData(bc) {
       });
     }
   }
+  corrections.forEach(c => {
+    timeline.push({
+      type:            'correction',
+      ts:              c.created_at,
+      kind:            c.kind,
+      from_barcode:    c.barcode,
+      to_barcode:      c.related_barcode,
+      sold_date:       c.sold_date,
+      by:              c.created_by,
+      reason:          c.reason,
+    });
+  });
   timeline.sort((a, b) => (a.ts || '') < (b.ts || '') ? -1 : 1);
 
   return { items: [item], timeline, detail_item: item, q: bc };
@@ -303,6 +321,19 @@ function renderSingle(data) {
           </div><span class="tl-date">${(ev.ts || '').slice(0, 10)}</span>
         </div>`;
       }
+      if (ev.type === 'correction') {
+        const title = ev.kind === 'sale_barcode'
+          ? `판매 바코드 정정 — ${escapeHtml(ev.from_barcode)} → ${escapeHtml(ev.to_barcode)}`
+          : '판매 제외';
+        const sub = [ev.sold_date ? ev.sold_date + ' 판매' : '', ev.by, ev.reason].filter(Boolean).map(escapeHtml).join(' · ');
+        return `
+        <div class="tl-item"><span class="tl-icon"><i class="ph-bold ph-arrows-left-right"></i></span>
+          <div class="tl-body">
+            <div class="tl-main" style="color:var(--miu-warning-text)">${title}</div>
+            <div class="tl-sub">${sub}</div>
+          </div><span class="tl-date">${(ev.ts || '').slice(0, 10)}</span>
+        </div>`;
+      }
       return '';
     }).join('');
     html += '</div>';
@@ -317,13 +348,14 @@ function renderSingle(data) {
 }
 
 // ── 엑셀 다운로드 ─────────────────────────────────────────────────────────────
-const TL_TYPE_LABEL = { ingest: '입고', move: '이동', price: '가격수정', sold: '판매', refund: '환불' };
+const TL_TYPE_LABEL = { ingest: '입고', move: '이동', price: '가격수정', sold: '판매', refund: '환불', correction: '정정' };
 const TL_TYPE_FILL = {
-  ingest: 'FFB9DEFF', // sky
-  move:   'FFF1EFFF', // light purple
-  price:  'FFFFF4D1', // yellow
-  sold:   'FFDFF7EC', // mint
-  refund: 'FFFDE8E8', // light red
+  ingest:     'FFB9DEFF', // sky
+  move:       'FFF1EFFF', // light purple
+  price:      'FFFFF4D1', // yellow
+  sold:       'FFDFF7EC', // mint
+  refund:     'FFFDE8E8', // light red
+  correction: 'FFFFEDD5', // amber
 };
 
 function formatSoldDiscount(ev) {
@@ -342,6 +374,10 @@ function tlDetailText(ev) {
   if (ev.type === 'price')  return `₩${(ev.old_price ?? 0).toLocaleString()} → ₩${(ev.new_price ?? 0).toLocaleString()}`;
   if (ev.type === 'sold')   return `${ev.store || '-'} 매장 · ₩${(ev.price ?? 0).toLocaleString()}${formatSoldDiscount(ev)}`;
   if (ev.type === 'refund') return ev.refund_type === '중복결제환불' ? '중복결제 환불' : '환불 (반납)';
+  if (ev.type === 'correction') {
+    const base = ev.kind === 'sale_barcode' ? `바코드 정정 (${ev.from_barcode} → ${ev.to_barcode})` : '판매 제외';
+    return [base, ev.reason].filter(Boolean).join(' · ');
+  }
   return '';
 }
 
@@ -544,6 +580,19 @@ async function toggleTimeline(card) {
           <div class="tl-item"><span class="tl-icon"><i class="ph-bold ph-arrow-u-up-left"></i></span>
             <div class="tl-body">
               <div class="tl-main" style="color:${isDouble ? 'var(--miu-warning-text)' : 'var(--miu-error-text)'}">${isDouble ? '중복결제 환불' : '환불 (반납)'}</div>
+            </div><span class="tl-date">${(ev.ts || '').slice(0, 10)}</span>
+          </div>`;
+        }
+        if (ev.type === 'correction') {
+          const title = ev.kind === 'sale_barcode'
+            ? `판매 바코드 정정 — ${escapeHtml(ev.from_barcode)} → ${escapeHtml(ev.to_barcode)}`
+            : '판매 제외';
+          const sub = [ev.sold_date ? ev.sold_date + ' 판매' : '', ev.by, ev.reason].filter(Boolean).map(escapeHtml).join(' · ');
+          return `
+          <div class="tl-item"><span class="tl-icon"><i class="ph-bold ph-arrows-left-right"></i></span>
+            <div class="tl-body">
+              <div class="tl-main" style="color:var(--miu-warning-text)">${title}</div>
+              <div class="tl-sub">${sub}</div>
             </div><span class="tl-date">${(ev.ts || '').slice(0, 10)}</span>
           </div>`;
         }
