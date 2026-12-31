@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>카테고리 판매 분석 · 마켓인유</title>
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612300441">
-<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612300441">
+<link rel="stylesheet" href="/miu-hub/shared/tokens.css?v=202612310419">
+<link rel="stylesheet" href="/miu-hub/shared/layout.css?v=202612310419">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
 <style>
 body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(--miu-ink); word-break: keep-all; }
@@ -120,13 +120,13 @@ details.help[open] > summary::after { content: '−'; }
 .hbody th, .hbody td { padding: 7px 6px; border-bottom: 1px solid var(--miu-hairline-soft); text-align: left; vertical-align: top; }
 .hbody th { color: var(--miu-muted); font-weight: 600; }
 </style>
-<script src="/miu-hub/shared/config.js?v=202612300441"></script>
+<script src="/miu-hub/shared/config.js?v=202612310419"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/miu-hub/shared/supabase-client.js?v=202612300441"></script>
-<script src="/miu-hub/shared/categories.js?v=202612300441"></script>
-<script src="/miu-hub/shared/auth-guard.js?v=202612300441"></script>
-<script src="/miu-hub/shared/ui.js?v=202612300441"></script>
-<script src="/miu-hub/shared/roles.js?v=202612300441"></script>
+<script src="/miu-hub/shared/supabase-client.js?v=202612310419"></script>
+<script src="/miu-hub/shared/categories.js?v=202612310419"></script>
+<script src="/miu-hub/shared/auth-guard.js?v=202612310419"></script>
+<script src="/miu-hub/shared/ui.js?v=202612310419"></script>
+<script src="/miu-hub/shared/roles.js?v=202612310419"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
 <body>
@@ -144,8 +144,8 @@ details.help[open] > summary::after { content: '−'; }
 <div class="wrap" id="root"><div class="miu-loading"><span class="miu-spinner"></span>불러오는 중…</div></div>
 
 <script>
-// 최영훈 · 황태훈 · 김민지 · 이강철 · 김성경 전용. 화면 게이트이며, 서버(RPC·store_hangers RLS)도 같은 사람들의 id만 허용한다.
-const ALLOWED_NAMES = ['최영훈', '황태훈', '김민지', '이강철', '김성경'];
+// 황태훈 · 김민지 · 이강철 · 김성경 전용. 화면 게이트이며, 서버(RPC·store_hangers RLS)도 같은 사람들의 id만 허용한다.
+const ALLOWED_NAMES = ['황태훈', '김민지', '이강철', '김성경'];
 const ALL = '전체';
 const SOLD_PFX = '공동판매';
 const UNKNOWN = '(카테고리 미확인)';

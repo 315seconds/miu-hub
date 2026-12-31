@@ -145,7 +145,7 @@
     const menuCtx = {
       rawRole: profile?.role || 'employee',
       canLogistics: roles.MANAGER_NAMES.includes(profile?.name),
-      canCorrection: ['김민지', '최영훈', '황태훈'].includes(profile?.name),
+      canCorrection: ['김민지', '황태훈'].includes(profile?.name),
     };
 
     // 직군 폴백에는 매장 직원 여부만 필요하다. 메뉴에서도 같은 요청을 재사용한다.

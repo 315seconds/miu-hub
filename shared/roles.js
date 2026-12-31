@@ -8,7 +8,7 @@
   'use strict';
 
   const VALID_ROLES = ['admin', 'logistics', 'online', 'manager', 'store_staff'];
-  const MANAGER_NAMES = ['최영훈', '황태훈', '김민지', '이강철', '김성경'];
+  const MANAGER_NAMES = ['황태훈', '김민지', '이강철', '김성경'];
 
   /**
    * UI 직군 판별
