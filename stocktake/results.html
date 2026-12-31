@@ -110,8 +110,8 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
   const root = document.getElementById('root');
   const PAGE = 100;
   const CHUNK = 1000;
-  const ACTIONABLE = ['open', 'found', 'lost', 'ignored'];
-  const COLS = 'barcode,kind,ledger_location,scanned_location,category,price,brand,product_name,scan_count,scanners,hangers,detail,prior_missing,resolution,resolved_by,resolved_at,note';
+  const ACTIONABLE = ['open', 'found', 'ignored'];
+  const COLS = 'barcode,kind,ledger_location,scanned_location,category,price,brand,product_name,scan_count,scanners,hangers,detail,prior_missing,resolution,resolved_by,resolved_at,note,move_session_id';
   const KINDS = Object.keys(KIND).sort((a, b) => KIND[a].order - KIND[b].order);
   const RES_TONE = { open: 'warn', found: 'success', ignored: 'muted', moved: 'primary', disposed: 'primary' };
 
@@ -143,7 +143,7 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
   };
   KINDS.forEach((k) => { if (!ACTIONS[k]) ACTIONS[k] = [{ label: '확인 완료', icon: 'ph-check', res: 'ignored', primary: true, title: '확인 완료 처리', note: true }]; });
   const KIND_NOTICE = {
-    sold_scanned: '판매 정정·입고 누락은 아직 허브에서 처리하지 못해요. 별도로 고친 뒤 확인 완료를 눌러 주세요.',
+    sold_scanned: '판매 정정이 필요하면 각 항목의 [판매 정정] 링크에서 처리한 뒤 확인 완료를 눌러 주세요.',
     unknown: '판매 정정·입고 누락은 아직 허브에서 처리하지 못해요. 별도로 고친 뒤 확인 완료를 눌러 주세요.',
   };
 
@@ -152,7 +152,7 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
     sessions: [], sid: null, session: null,
     summary: null, locs: [], openCnt: {}, totalCnt: {},
     kind: null, f: { res: 'open', loc: '', q: '' },
-    page: 0, total: 0, rows: [], sel: new Set(),
+    page: 0, total: 0, rows: [], sel: new Map(), mvStatus: new Map(),
     listErr: '', listBusy: false, token: 0, loadToken: 0,
   };
 
@@ -162,7 +162,9 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
   const orQuote = (v) => '"' + String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
   const cleanSearch = (s) => String(s || '').replace(/[,()*%"\\]/g, ' ').replace(/\s+/g, ' ').trim();
   const errMsg = (e) => (e && e.message) || '알 수 없는 오류가 났어요.';
-  const isActive = (r) => ACTIONABLE.includes(r.resolution);
+  const isExpired = (r, statuses = S.mvStatus) => statuses.get(r.move_session_id) === 'expired';
+  const isActive = (r) => ACTIONABLE.includes(r.resolution) || isExpired(r);
+  const reopenCodes = () => [...S.sel].filter(([, res]) => res === 'found' || res === 'ignored').map(([bc]) => bc);
 
   function toast(msg, ms) {
     document.querySelectorAll('.miu-toast').forEach((t) => t.remove());
@@ -213,10 +215,9 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
   }
 
   // ---------- 쿼리 ----------
-  function resultsQuery(cols, opts, onlyActionable) {
+  function resultsQuery(cols, opts) {
     let b = window.sb.from('stocktake_results').select(cols, opts).eq('session_id', S.sid).eq('kind', S.kind);
     if (S.f.res !== 'all') b = b.eq('resolution', S.f.res);
-    if (onlyActionable) b = b.in('resolution', ACTIONABLE);
     // 가상 위치 "미확인 물건"은 장부 위치가 아니라 "이전 조사에서 안 나온 물건(연속 미스캔)" 묶음이라 prior_missing 으로 거른다.
     if (S.f.loc === '__prior') b = b.eq('prior_missing', true);
     else if (S.f.loc === '__prior_other') b = b.eq('prior_missing', true).neq('ledger_location', '미확인');
@@ -226,10 +227,10 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
     return b.order('barcode');
   }
 
-  async function fetchAll(cols, onlyActionable) {
+  async function fetchAll(cols) {
     const out = [];
     for (let from = 0; ; from += CHUNK) {
-      const { data, error } = await resultsQuery(cols, undefined, onlyActionable).range(from, from + CHUNK - 1);
+      const { data, error } = await resultsQuery(cols).range(from, from + CHUNK - 1);
       if (error) throw new Error('목록을 불러오지 못했어요: ' + error.message);
       out.push(...data);
       if (data.length < CHUNK) break;
@@ -290,7 +291,7 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
     const my = ++S.loadToken;
     S.session = S.sessions.find((s) => s.id === S.sid) || null;
     S.summary = null; S.locs = []; S.openCnt = {}; S.totalCnt = {};
-    S.sel = new Set(); S.rows = []; S.total = 0; S.page = 0; S.kind = null;
+    S.sel.clear(); S.rows = []; S.total = 0; S.page = 0; S.kind = null;
     S.f = { res: 'open', loc: '', q: '' }; S.listErr = '';
     root.innerHTML = sessionSelectHtml() + `<div class="empty">불러오는 중…</div>`;
     try {
@@ -392,8 +393,13 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
   function chipsFor(r) {
     const c = [];
     if (r.prior_missing && r.kind !== 'missing_found') c.push(`<span class="miu-chip danger" title="이전 조사에서도 안 나온 물건이에요. 분실 가능성이 높아요">연속 미스캔</span>`);
+    if (isExpired(r)) c.push('<span class="miu-chip danger">예약 만료</span>');
     c.push(`<span class="miu-chip ${RES_TONE[r.resolution] || 'muted'}">${esc(RES[r.resolution] || r.resolution)}</span>`);
     return c.join('');
+  }
+
+  function correctionLink(r) {
+    return r.kind === 'sold_scanned' ? `<a class="miu-btn-sm miu-btn-secondary" href="/miu-hub/correction/?barcode=${encodeURIComponent(r.barcode)}" target="_blank" rel="noopener">판매 정정</a>` : '';
   }
 
   function rowHtml(r, i) {
@@ -418,6 +424,7 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
         ${loc ? `<div class="loc">${loc}</div>` : ''}
         ${clues.length ? `<div class="sub">${clues.join(' · ')}</div>` : ''}
         ${r.detail ? `<div class="sub">${esc(r.detail)}</div>` : ''}
+        ${correctionLink(r)}
         ${resInfo ? `<div class="sub">${resInfo}</div>` : ''}
       </div></div>`;
   }
@@ -445,13 +452,26 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
     const selectable = S.rows.filter(isActive);
     const allOnPage = selectable.length > 0 && selectable.every((r) => S.sel.has(r.barcode));
     const n = S.sel.size;
+    const reopen = reopenCodes().length;
     box.innerHTML = `<div class="selbar">
       <label><input type="checkbox" id="ckPage" ${allOnPage ? 'checked' : ''} ${selectable.length ? '' : 'disabled'}>이 페이지</label>
       <button class="miu-btn-sm miu-btn-secondary" data-a="selAll">필터 결과 전체 ${num(S.total)}건 선택</button>
       ${n ? `<span><b>${num(n)}건</b> 선택됨</span><button class="miu-btn-sm miu-btn-ghost" data-a="selClear">선택 해제</button>` : ''}
       <span class="sp"></span>
-      ${n ? `<div class="acts">${ACTIONS[S.kind].map((a, i) => `<button class="miu-btn-sm ${a.primary ? 'miu-btn-primary' : 'miu-btn-secondary'}" data-act="${i}"><i class="ph-bold ${esc(a.icon)}"></i>${esc(a.label)}</button>`).join('')}</div>` : ''}
+      ${n ? `<div class="acts">${ACTIONS[S.kind].map((a, i) => `<button class="miu-btn-sm ${a.primary ? 'miu-btn-primary' : 'miu-btn-secondary'}" data-act="${i}"><i class="ph-bold ${esc(a.icon)}"></i>${esc(a.label)}</button>`).join('')}
+        ${reopen ? `<button class="miu-btn-sm miu-btn-secondary" data-a="reopen">미처리로 되돌리기 (${num(reopen)}건)</button>` : ''}</div>` : ''}
     </div>`;
+  }
+
+  async function moveStatuses(rows) {
+    const ids = [...new Set(rows.map((r) => r.move_session_id).filter(Boolean))];
+    const statuses = new Map();
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data, error } = await window.sb.from('move_sessions').select('id,status').in('id', ids.slice(i, i + 100));
+      if (error) throw new Error('이동 정보를 불러오지 못했어요: ' + error.message);
+      (data || []).forEach((m) => statuses.set(m.id, m.status));
+    }
+    return statuses;
   }
 
   async function loadList() {
@@ -462,6 +482,9 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
       const { data, error, count } = await resultsQuery(COLS, { count: 'exact' }).range(S.page * PAGE, S.page * PAGE + PAGE - 1);
       if (my !== S.token) return;
       if (error) throw new Error('목록을 불러오지 못했어요: ' + error.message);
+      const statuses = await moveStatuses(data || []);
+      if (my !== S.token) return;
+      S.mvStatus = statuses;
       S.rows = data || [];
       S.total = count || 0;
       if (!S.rows.length && S.page > 0 && S.total > 0) { S.page = Math.max(0, Math.ceil(S.total / PAGE) - 1); S.listBusy = false; return loadList(); }
@@ -473,7 +496,7 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
     renderList();
   }
 
-  function resetListState() { S.sel = new Set(); S.page = 0; }
+  function resetListState() { S.sel.clear(); S.page = 0; }
 
   async function refreshCounts() {
     const counts = await Promise.all(KINDS.map(countOpen));
@@ -484,10 +507,13 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
 
   // ---------- 상세 ----------
   async function showDetail(r) {
+    const bc = encodeURIComponent(r.barcode);
     const head = `<div class="l1"><span class="bc">${esc(r.barcode)}</span>${chipsFor(r)}</div>
       <div class="prod">${[r.category, r.brand, r.product_name].filter(Boolean).map(esc).join(' · ')}${r.price != null ? ' · ' + num(r.price) + '원' : ''}</div>
       <div class="sub">장부 ${esc(r.ledger_location || '-')} · 스캔 ${esc(r.scanned_location || '-')}${r.hangers ? ' · 행거 ' + esc(r.hangers) : ''}</div>
-      ${r.detail ? `<div class="sub">${esc(r.detail)}</div>` : ''}`;
+      ${r.detail ? `<div class="sub">${esc(r.detail)}</div>` : ''}
+      ${correctionLink(r)}
+      <a class="miu-btn-sm miu-btn-secondary" href="/miu-hub/receiving/items.html?q=${bc}&amp;barcodes=${bc}" target="_blank" rel="noopener">물건 이력 보기</a>`;
     openModal({ title: '스캔 이력', body: head + '<div id="histBox" style="margin-top:12px"><div class="empty" style="padding:24px">불러오는 중…</div></div>', buttons: [{ key: 'cancel', label: '닫기', cls: 'ghost' }] });
     const box = document.getElementById('histBox');
     try {
@@ -502,19 +528,26 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
   }
 
   // ---------- 처리 ----------
+  const presets = {
+    missing: { label: '분실 아님 (보고서 분실 추정에서 제외)', prefix: '분실 아님 — ', pattern: /^분실\s*아님/ },
+    sold_scanned: { label: '택갈이 의심 판매 (분실 상쇄)', prefix: '분실 상쇄 — ', pattern: /^분실\s*상쇄/ },
+  };
   function confirmAction(a, barcodes) {
+    const preset = a.note && presets[S.kind];
     const n = barcodes.length;
     const body = `<div><b>${esc(KIND[S.kind].label)}</b> ${num(n)}건을 <b>${esc(a.label)}</b>(으)로 처리할까요?</div>
       ${a.info ? `<div class="infomsg">${esc(a.info)}</div>` : ''}
       ${a.warn ? `<div class="warnmsg"><i class="ph-bold ph-warning"></i> ${esc(a.warn)}</div>` : ''}
+      ${preset ? `<label><input type="checkbox" id="mPreset"> ${esc(preset.label)}</label>` : ''}
       ${a.note ? `<div class="mfield"><label for="mNote">메모 (선택)</label><textarea id="mNote" maxlength="500"></textarea></div>` : ''}`;
     openModal({
       title: a.title, body,
       buttons: [{ key: 'cancel', label: '취소', cls: 'ghost' }, { key: 'ok', label: `${num(n)}건 ${a.label}`, cls: a.danger ? 'danger' : 'primary' }],
       onButton: async (k, ov) => {
-        const note = a.note ? (ov.querySelector('#mNote').value || '').trim() : '';
+        let note = a.note ? (ov.querySelector('#mNote').value || '').trim() : '';
+        if (preset && ov.querySelector('#mPreset').checked && !preset.pattern.test(note)) note = preset.prefix + note;
         const msg = await runAction(a, barcodes, note);
-        S.sel = new Set();
+        S.sel.clear();
         toast(msg, a.apply ? 9000 : 5000);
         try { await refreshCounts(); } catch (e) { toast(errMsg(e)); }
         await loadList();
@@ -524,19 +557,27 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
   }
 
   async function runAction(a, barcodes, note) {
+    const base = { p_session: S.sid, p_kind: S.kind, p_note: note || null };
+    let moved = 0, inPlace = 0, skipped = 0, n = 0;
+    for (let i = 0; i < barcodes.length; i += 500) {
+      const args = { ...base, p_barcodes: barcodes.slice(i, i + 500) };
+      if (a.apply) {
+        if (a.to) args.p_to = a.to;
+        const r = await ST.rpc('stocktake_apply_moves', args) || {};
+        moved += Number(r.moved || 0);
+        inPlace += Number(r.in_place || 0);
+        skipped += Number(r.skipped || 0);
+      } else {
+        n += Number(await ST.rpc('stocktake_resolve', { ...args, p_resolution: a.res })) || 0;
+      }
+    }
     if (a.apply) {
-      const args = { p_session: S.sid, p_kind: S.kind, p_barcodes: barcodes };
-      if (a.to) args.p_to = a.to;
-      if (note) args.p_note = note;
-      const r = await ST.rpc('stocktake_apply_moves', args) || {};
-      const moved = Number(r.moved || 0), skipped = Number(r.skipped || 0), inPlace = Number(r.in_place || 0);
       const skipTxt = a.to === '미확인' ? '이미 미확인 위치이거나 그 사이 장부가 바뀌어 건너뜀' : S.kind === 'duplicate' ? '위치가 같거나 실물 스캔 위치가 여러 곳이라 건너뜀' : '그 사이 장부가 바뀌어 건너뜀';
       const tail = (inPlace ? ` ${num(inPlace)}건은 같은 위치라 미확인 표시만 풀었어요.` : '') + (skipped ? ` ${num(skipped)}건은 ${skipTxt}` : '');
       return a.to
         ? `${num(moved)}건 ${a.to} 이동 예약됨 — 오늘 22:00 자동 승인 뒤 장부에 반영돼요.${tail}`
         : `${num(moved)}건 정정 예약됨 — 오늘 22:00 자동 승인 뒤 장부에 반영돼요.${tail}`;
     }
-    const n = await ST.rpc('stocktake_resolve', { p_session: S.sid, p_kind: S.kind, p_barcodes: barcodes, p_resolution: a.res, p_note: note || null });
     return `${num(n)}건 ${RES[a.res]} 처리됨`;
   }
 
@@ -560,7 +601,7 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
         for (let i = 0; i < matched.length; i += 500) {
           n += Number(await ST.rpc('stocktake_resolve', { p_session: S.sid, p_kind: 'missing', p_barcodes: matched.slice(i, i + 500), p_resolution: 'found', p_note: note || null })) || 0;
         }
-        S.sel = new Set();
+        S.sel.clear();
         toast(`${num(n)}건 찾음 처리됨`, 7000);
         try { await refreshCounts(); } catch (e) { toast(errMsg(e)); }
         await loadList();
@@ -637,7 +678,7 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
     s.onerror = () => rej(new Error('보고서 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'));
     document.head.appendChild(s);
   }));
-  const MV_STATUS = { pending: '승인 대기', approved: '반영 완료' };
+  const MV_STATUS = { pending: '승인 대기', approved: '반영 완료', expired: '예약 만료' };
   const editDist1 = (a, b) => {
     if (Math.abs(a.length - b.length) > 1) return false;
     let i = 0, j = 0, d = 0;
@@ -700,7 +741,7 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
   function reportModal(btn) {
     const body = `<div class="infomsg" style="margin-top:0">조사 결과에 처리한 내용을 반영해 종합 보고서를 만들어요.</div>
       <div class="mfield"><label for="rpLedger">LOST 관리대장 첨부 (선택)</label><input type="file" id="rpLedger" accept=".xlsx"></div>
-      <div class="infomsg">첨부하면 택분실 입고를 대장의 <b>발견 지점</b>·입고 대기 건수까지 계산하고 "LOST 대조" 시트를 보여 줘요. 첨부하지 않으면 DB의 출처 "택분실" 기준으로만 계산해요. 파일은 서버에 저장하지 않아요.</div>`;
+      <div class="infomsg">첨부하면 택분실 입고를 대장의 <b>발견 지점</b>·입고 대기 건수까지 계산하고 "LOST 대조" 시트를 보여 줘요. 첨부하지 않으면 허브의 발견 지점별 집계를 쓰고, 없으면 출처 "택분실"인 물건의 현재 위치로 계산해요. 파일은 서버에 저장하지 않아요.</div>`;
     openModal({
       title: '종합 보고서 만들기', body,
       buttons: [{ key: 'cancel', label: '취소', cls: 'ghost' }, { key: 'ok', label: '보고서 만들기', cls: 'primary' }],
@@ -719,12 +760,15 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
       const ledger = ledgerFile ? await readLostLedger(ledgerFile) : null;
       const [all, extra] = await Promise.all([fetchAllResults(), ST.rpc('stocktake_report_data', { p_session: S.sid })]).then(([a, e]) => [a, e || {}]);
       // 택갈이 의심 판매: 판매됨으로 기록됐지만 실물이 매장에 있어 재고를 복원한 물건(결과 메모가 "분실 상쇄"로 시작). 실제로 팔린 다른 물건은 미스캔 어딘가에 있으므로 분실 추정 총계에서만 차감한다.
-      const swapRows = all.filter((r) => r.kind === 'sold_scanned' && String(r.note || '').startsWith('분실 상쇄'));
-      let swapAmt = swapRows.reduce((a, r) => a + Number(r.price || 0), 0);
-      if (swapRows.length) {
-        const { data: sdat } = await window.sb.from('sold_items').select('barcode,price').in('barcode', swapRows.map((r) => r.item_barcode || r.barcode));
-        if (sdat && sdat.length) { const sp = new Map(sdat.map((x) => [String(x.barcode).toUpperCase(), Number(x.price || 0)])); swapAmt = swapRows.reduce((a, r) => a + (sp.get(String(r.item_barcode || r.barcode).toUpperCase()) ?? Number(r.price || 0)), 0); }
+      const swapRows = all.filter((r) => r.kind === 'sold_scanned' && presets.sold_scanned.pattern.test(r.note || ''));
+      const prices = new Map();
+      for (let i = 0; i < swapRows.length; i += 300) {
+        const codes = swapRows.slice(i, i + 300).map((r) => r.item_barcode || r.barcode);
+        const { data, error } = await window.sb.from('sold_items').select('barcode,price').is('refund_date', null).in('barcode', codes);
+        if (error) throw new Error('판매가를 불러오지 못했어요: ' + error.message);
+        (data || []).forEach((x) => prices.set(String(x.barcode).toUpperCase(), Number(x.price || 0)));
       }
+      const swapAmt = swapRows.reduce((a, r) => a + (prices.get(String(r.item_barcode || r.barcode).toUpperCase()) ?? Number(r.price || 0)), 0);
       const ids = [...new Set(all.map((r) => r.move_session_id).filter(Boolean))];
       const mv = new Map();
       for (let i = 0; i < ids.length; i += 100) {
@@ -741,7 +785,7 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
       const when = (r) => (r.resolved_at ? ST.kstDateTime(r.resolved_at) : '');
       const lastMoved = extra.last_moved || {};
       // 신규 미스캔(분실 후보): 이번 조사에서 처음 안 나왔고, 찾음 처리되지 않았고, 위탁종료로 정리되지 않았고, 처리 메모가 "분실 아님"으로 시작하지 않는 것
-      const isFreshLoss = (r) => !r.prior_missing && r.resolution !== 'found' && !String(r.note || '').startsWith('분실 아님') && !((r.resolution === 'disposed' || r.resolution === 'moved') && r.move_session_id && mv.get(r.move_session_id)?.to_location === '위탁종료');
+      const isFreshLoss = (r) => !r.prior_missing && r.resolution !== 'found' && !presets.missing.pattern.test(r.note || '') && !((r.resolution === 'disposed' || r.resolution === 'moved') && r.move_session_id && mv.get(r.move_session_id)?.to_location === '위탁종료');
       const E = window.ExcelJS;
       const wb = new E.Workbook();
       wb.creator = '마켓인유 허브';
@@ -781,7 +825,13 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
 
       put(['2. 위치별 결과와 분실 추정'], { bold: true });
       put(['위치', '장부', '일치', '일치율', '신규 미스캔(건)', '신규 미스캔(금액)', '연속 미스캔(건)', '택분실 입고(건)', '택분실 입고(금액)', '분실 추정(건)', '분실 추정(금액)'], { head: true });
-      const lost = ledger ? ledgerByOrigin(ledger) : new Map((extra.lost_by_location || []).map((x) => [x.location, x]));
+      const byStore = extra.lost_tag_by_store?.length > 0;
+      const lost = ledger ? ledgerByOrigin(ledger) : new Map((byStore ? extra.lost_tag_by_store : extra.lost_by_location || []).map((x) => [x.location, x]));
+      const pendingN = [...lost.values()].reduce((a, x) => a + Number(x.pending || 0), 0);
+      const lostSource = ledger ? '첨부한 LOST 관리대장의 발견 지점별 집계' : byStore
+        ? '지난 조사 시작 후 이번 조사 시작까지 허브에 등록한 택분실의 발견 지점별 집계(지난 조사가 없으면 최근 90일)'
+        : '지난 조사 시작 후 이번 조사 시작까지 출처 "택분실"로 입고한 물건의 현재 위치별 집계(지난 조사가 없으면 최근 90일)';
+      const lostNote = `※ 택분실 입고 = ${lostSource}. 금액은 입고 완료 물건의 DB 가격이에요.${ledger || byStore ? ` 입고 대기 ${num(pendingN)}건은 건수에만 포함해요.` : ''}`;
       const locSet = [...S.locs.filter((l) => !l.virtual).map((l) => l.location)];
       [...missing.map((r) => r.ledger_location), ...lost.keys()].forEach((l) => { if (l && !locSet.includes(l)) locSet.push(l); });
       let tot = { exp: 0, ok: 0, nm: 0, na: 0, pm: 0, ln: 0, la: 0 };
@@ -807,8 +857,8 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
         const sw2 = put(['최종 분실 추정', null, null, null, null, null, null, null, null, tot.nm - tot.ln - swapRows.length, tot.na - tot.la - swapAmt], { bold: true }); sw2.getCell(11).numFmt = '#,##0';
         put([`※ 택갈이 의심 판매 = 판매됨으로 기록됐지만 실물이 매장에 있어 재고를 복원한 물건 ${num(swapRows.length)}건. 실제로 팔린 다른 물건은 미스캔 어딘가에 있어 분실이 아니므로 총계에서만 차감해요(금액은 판매가 기준).`]);
       }
-      put(['※ 신규 미스캔 = 이번 조사에서 처음 안 나온 물건(찾음 처리된 건과 위탁종료로 정리된 건은 제외). 연속 미스캔 = 이전 조사에서도 안 나온 물건.']);
-      put([ledger ? `※ 택분실 입고 = 첨부한 LOST 관리대장 기준 발견 지점별 건수(입고 완료 ${num(ledger.filter((r) => !r.pending).length)}건 + 입고 대기 ${num(ledger.filter((r) => r.pending).length)}건). 금액은 입고 완료 물건의 DB 가격이고 입고 대기 건은 금액이 없어요.` : '※ 택분실 입고 = 지난 조사 이후 이번 조사 시작 전까지 출처 "택분실"로 입고한 물건(현재 위치 기준, 지난 조사가 없으면 최근 90일).']);
+      put(['※ 신규 미스캔 = 이번 조사에서 처음 안 나온 물건(찾음·위탁종료·“분실 아님” 메모 건은 제외). 연속 미스캔 = 이전 조사에서도 안 나온 물건.']);
+      put([lostNote]);
       put(['※ 분실 추정 = 신규 미스캔 − 택분실 입고. 음수는 택분실이 더 많다는 뜻이라 발생 지점이 다르게 기록됐을 수 있어요.']);
       ws.addRow([]);
 
@@ -845,7 +895,7 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
         const SOFT = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF3ECDF' } };
         const t1 = wn.addRow([`${ST.md(s.session_date)} 재고조사 — 이번에 새로 안 나온 물건(신규 미스캔)`]);
         wn.mergeCells(`A${t1.number}:${LC}${t1.number}`); t1.font = { bold: true, size: 15 }; t1.height = 26;
-        const t2 = wn.addRow([`총 ${num(fresh.length)}건 · ${num(amt(fresh))}원  (찾음 처리된 물건, 위탁종료로 정리된 물건, 이전 조사에서도 안 나온 연속 미스캔은 제외 · ${ST.kstDateTime(new Date().toISOString())} 기준)`]);
+        const t2 = wn.addRow([`총 ${num(fresh.length)}건 · ${num(amt(fresh))}원  (찾음·위탁종료·“분실 아님” 메모 건, 이전 조사에서도 안 나온 연속 미스캔은 제외 · ${ST.kstDateTime(new Date().toISOString())} 기준)`]);
         wn.mergeCells(`A${t2.number}:${LC}${t2.number}`); t2.font = { color: { argb: 'FF666666' } };
         wn.addRow([]);
         const sh = wn.addRow(['지점', '신규 미스캔(건)', '신규 미스캔(금액)', '택분실 입고(건)', '택분실 입고(금액)', '분실 추정(건)', '분실 추정(금액)']);
@@ -874,8 +924,7 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
           const note0 = wn.addRow([`※ 택갈이 의심 판매 ${num(swapRows.length)}건 = 판매됨으로 기록됐지만 실물이 매장에 있어 재고를 복원한 물건. 실제로 팔린 다른 물건은 미스캔 어딘가에 있어 분실이 아니므로 지점은 특정하지 않고 총계에서만 차감해요(금액은 판매가 기준).`]);
           wn.mergeCells(`A${note0.number}:${LC}${note0.number}`); note0.font = { color: { argb: 'FF666666' }, size: 10 };
         }
-        const pendingN = [...lost.values()].reduce((a, x) => a + Number(x.pending || 0), 0);
-        const note1 = wn.addRow([`※ 택분실 입고 = ${ledger ? '첨부한 LOST 관리대장 기준 발견 지점별' : 'DB 출처 "택분실" 기준 현재 위치별'} 건수. 금액은 입고 완료 물건의 DB 가격이고${pendingN ? ` 입고 대기 ${num(pendingN)}건은 건수에만 들어가요.` : ' 입고 대기 건은 없어요.'}`]);
+        const note1 = wn.addRow([lostNote]);
         wn.mergeCells(`A${note1.number}:${LC}${note1.number}`); note1.font = { color: { argb: 'FF666666' }, size: 10 };
         const note2 = wn.addRow(['※ 분실 추정 = 신규 미스캔 − 택분실 입고. 음수는 택분실이 더 많다는 뜻이고, 발견 지점과 미스캔 지점이 다를 수 있어 지점별보다 총계를 기준으로 봐 주세요.']);
         wn.mergeCells(`A${note2.number}:${LC}${note2.number}`); note2.font = { color: { argb: 'FF666666' }, size: 10 };
@@ -974,8 +1023,11 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
     btn.disabled = true;
     toast('전체 목록을 가져오는 중…', 60000);
     try {
-      const all = await fetchAll('barcode,resolution', true);
-      S.sel = new Set(all.map((r) => r.barcode));
+      const token = S.token;
+      const all = await fetchAll('barcode,resolution,move_session_id');
+      const statuses = await moveStatuses(all);
+      if (token !== S.token) return;
+      S.sel = new Map(all.filter((r) => ACTIONABLE.includes(r.resolution) || isExpired(r, statuses)).map((r) => [r.barcode, r.resolution]));
       toast(`처리 가능한 ${num(S.sel.size)}건을 선택했어요`);
       renderList();
     } catch (e) {
@@ -989,7 +1041,7 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
     btn.disabled = true;
     toast('전체 목록을 가져오는 중…', 60000);
     try {
-      const all = await fetchAll(COLS, false);
+      const all = await fetchAll(COLS);
       if (!all.length) { toast('내려받을 항목이 없어요'); return; }
       const head = ['종류', '바코드', '카테고리', '브랜드', '상품명', '가격', '장부위치', '스캔위치', '스캔횟수', '담당자', '행거', '연속미스캔', '처리상태', '메모'];
       const lines = [];
@@ -1031,9 +1083,10 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
     const act = t.closest('[data-act]');
     if (act) {
       const a = ACTIONS[S.kind][Number(act.dataset.act)];
-      if (a && S.sel.size) confirmAction(a, [...S.sel]);
+      if (a && S.sel.size) confirmAction(a, [...S.sel.keys()]);
       return;
     }
+    if (t.closest('a')) return;
     const op = t.closest('[data-open]');
     if (op) { const r = S.rows[Number(op.dataset.open)]; if (r) showDetail(r); return; }
     const b = t.closest('[data-a]');
@@ -1044,7 +1097,10 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
       case 'prev': if (S.page > 0) { S.page--; loadList(); } break;
       case 'next': S.page++; loadList(); break;
       case 'selAll': selectAllFiltered(b); break;
-      case 'selClear': S.sel = new Set(); renderList(); break;
+      case 'reopen':
+        confirmAction({ label: '미처리', title: '미처리로 되돌리기', info: '선택한 찾음·확인 완료 항목의 처리 기록과 메모를 지워요. 이미 해제한 미확인 표시는 복원되지 않아요.', res: 'open' }, reopenCodes());
+        break;
+      case 'selClear': S.sel.clear(); renderList(); break;
       case 'csv': downloadCsv(b); break;
       case 'listFound': listFoundModal(); break;
       case 'report': reportModal(b); break;
@@ -1062,12 +1118,12 @@ textarea { width: 100%; resize: vertical; min-height: 64px; box-sizing: border-b
     } else if (t.id === 'fRes') { S.f.res = t.value; applyFilter(); }
     else if (t.id === 'fLoc') { S.f.loc = t.value; applyFilter(); }
     else if (t.id === 'ckPage') {
-      S.rows.filter(isActive).forEach((r) => { if (t.checked) S.sel.add(r.barcode); else S.sel.delete(r.barcode); });
+      S.rows.filter(isActive).forEach((r) => { if (t.checked) S.sel.set(r.barcode, r.resolution); else S.sel.delete(r.barcode); });
       renderList();
     } else if (t.dataset && t.dataset.ck !== undefined) {
       const r = S.rows[Number(t.dataset.ck)];
       if (!r) return;
-      if (t.checked) S.sel.add(r.barcode); else S.sel.delete(r.barcode);
+      if (t.checked) S.sel.set(r.barcode, r.resolution); else S.sel.delete(r.barcode);
       t.closest('.r').classList.toggle('sel', t.checked);
       renderSelbar();
     }

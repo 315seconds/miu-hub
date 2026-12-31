@@ -566,6 +566,7 @@ function scanListModal(loc) {
 function closeSessionModal() {
   const m = openModal({ title: '재고조사 닫기', body: '', buttons: [{ key: 'cancel', label: '돌아가기', cls: 'ghost' }, { key: 'ok', label: '재고조사 닫기', cls: 'danger' }] });
   const ok = m.btn('ok');
+  let warning = '';
   const draw = () => {
     const real = S.progress.filter((p) => !p.virtual);
     const open = real.filter((p) => p.state === 'open');
@@ -586,12 +587,24 @@ function closeSessionModal() {
       <div style="margin-top:10px"><div class="small muted">결과 미리보기</div>${kindChips(S.summary)}</div>
       ${S.sess.session_date === new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
         ? '<div class="m-note" style="background:color-mix(in srgb, var(--miu-warning) 16%, transparent);color:#6b5210;border-radius:var(--miu-r-md);padding:10px 12px"><b>팝업매장 참고:</b> 영업 중에 조사한 매장은 조사 도중 팔린 물건이 "미스캔"으로 나올 수 있어요(판매는 다음 날 새벽에 장부에 반영돼요). 그런 미스캔은 판매 내역을 먼저 확인한 뒤 처리하세요.</div>' : ''}
+      <div data-readiness class="m-note" style="color:var(--miu-warning-text)" ${warning ? '' : 'hidden'}>${esc(warning)}</div>
       <div class="m-note">닫으면 되돌릴 수 없고 결과가 확정돼요.</div>`;
     if (err) m.body.appendChild(err);
     ok.disabled = !!reason;
   };
   draw();
   S.onData = draw;
+  rpc('stocktake_close_readiness', { p_session: S.sess.id }).then((info) => {
+    if (curModal !== m || !info) return;
+    const issues = [];
+    if (info.pending_moves > 0) issues.push(`미승인 이동 ${fmt(info.pending_moves)}건`);
+    if (info.latest_sale_date && info.latest_sale_date < S.sess.session_date) issues.push(`마지막 판매 반영일 ${info.latest_sale_date}`);
+    if (!issues.length) return;
+    warning = issues.join(' · ') + ' — 닫기 전에 장부 반영 여부를 확인해 주세요.';
+    const box = m.body.querySelector('[data-readiness]');
+    box.textContent = warning;
+    box.hidden = false;
+  }).catch(() => {});
   m.btn('cancel').addEventListener('click', closeModal);
   ok.addEventListener('click', () => runBusy([ok], async () => {
     m.err('');

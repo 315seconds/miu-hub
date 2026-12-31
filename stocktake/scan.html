@@ -40,6 +40,7 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
 .pill.err { background: color-mix(in srgb, var(--miu-error) 16%, transparent); color: var(--miu-error-text); }
 .counter { display: flex; align-items: stretch; gap: 10px; }
 .counter > div { flex: 1; background: var(--miu-surface-card); border-radius: var(--miu-r-lg); padding: 12px 14px; }
+#hgLabel { background: transparent; border: 0; padding: 0; max-width: 100%; min-height: 40px; font: inherit; color: var(--miu-primary); }
 .counter .k { font-size: 12px; font-weight: 600; letter-spacing: .6px; color: var(--miu-muted); }
 .counter .v { font-family: var(--miu-mono); font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -1px; }
 .counter .v small { font-size: 13px; font-weight: 500; color: var(--miu-muted); letter-spacing: 0; margin-left: 2px; }
@@ -133,7 +134,7 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
     <span class="pill" id="syncPill">저장됨</span>
   </div>
   <div class="counter">
-    <div><div class="k" id="hgLabel">1번 행거</div><div class="v"><span id="hgCount">0</span><small>벌</small></div></div>
+    <div><select id="hgLabel" aria-label="조회할 행거"></select><div class="v"><span id="hgCount">0</span><small>벌</small></div></div>
     <div><div class="k">내 스캔 / 팀 전체</div><div class="v sm"><span id="myCount">0</span> / <span id="teamCount">–</span></div><div class="k" style="margin-top:2px" id="expLabel">장부 0</div></div>
   </div>
   <div class="bar"><i id="bar"></i></div>
@@ -200,7 +201,7 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
   let locStates = [];               // stocktake_locations 현황 [{location, state, expected_count, ...}]
   let scans = [];                   // 이 기기의 이번 세션 스캔 [{id,sid,loc,bc,hg,at,st:'q'|'ok'|'x',cls,note}]
   const byBc = new Map();           // 바코드 → 취소 안 된 내 스캔
-  let curLoc = null, hanger = 1;
+  let curLoc = null, activeHanger = 1, viewHanger = 1;
   let teamInfo = null;              // 현재 위치 팀 진행 {scanned, ok, expected, state}
   let halted = false;               // 세션 종료 등으로 전송 중단
 
@@ -219,8 +220,11 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
     } catch (e) { /* 소리 실패는 무시 */ }
   }
   const beepOk = () => tone(880, 0.08, 'sine', 0.08);
-  const beepWarn = () => { tone(660, 0.12, 'triangle', 0.12); setTimeout(() => tone(440, 0.16, 'triangle', 0.12), 130); };
-  const beepErr = () => tone(220, 0.3, 'square', 0.15);
+  function vibrateWarning() {
+    try { navigator.vibrate && navigator.vibrate([100, 50, 100]); } catch (_) {}
+  }
+  const beepWarn = () => { vibrateWarning(); tone(660, 0.12, 'triangle', 0.12); setTimeout(() => tone(440, 0.16, 'triangle', 0.12), 130); };
+  const beepErr = () => { vibrateWarning(); tone(220, 0.3, 'square', 0.15); };
 
   // ───────── 모달 / 안내
   function modal(title, body, buttons) {
@@ -252,9 +256,26 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
   }
 
   // ───────── 화면 전환
+  let wakeLock = null;
+  const needsLock = () => !document.hidden && $('v-scan').classList.contains('on');
+  async function syncWakeLock() {
+    try {
+      if (!needsLock()) {
+        const lock = wakeLock;
+        wakeLock = null;
+        await lock?.release();
+      } else if (!wakeLock || wakeLock.released) {
+        const lock = await navigator.wakeLock?.request('screen');
+        if (!needsLock() || (wakeLock && !wakeLock.released)) await lock?.release();
+        else wakeLock = lock;
+      }
+    } catch (_) {}
+  }
+  document.addEventListener('visibilitychange', syncWakeLock);
   function show(view) {
     ['v-msg', 'v-pick', 'v-scan'].forEach((v) => $(v).classList.toggle('on', v === view));
     document.body.classList.toggle('scanning', view === 'v-scan');
+    syncWakeLock();
   }
   function showMsg(title, body, extraHtml, retry) {
     $('msg').innerHTML = `<div class="miu-state compact"><i class="ph-bold ${retry ? 'ph-warning-circle' : 'ph-info'} miu-state-icon"></i><div class="miu-state-title">${esc(title)}</div><div class="miu-state-desc"${retry ? ' style="font-size:13px;word-break:break-all"' : ''}>${esc(body)}</div>${extraHtml || ''}${retry ? '<button type="button" class="miu-btn miu-btn-primary" id="msgRetry"><i class="ph-bold ph-arrow-clockwise"></i> 다시 시도</button>' : ''}</div>`;
@@ -292,20 +313,31 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
     return null;
   }
   const input = $('bcInput');
-  let scanBuffer = '', androidMode = false, inputTimer = null;
+  let scanBuffer = '', manual = false, androidMode = false, inputTimer = null;
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); clearTimeout(inputTimer); const raw = androidMode ? input.value.trim() : scanBuffer.trim(); scanBuffer = ''; input.value = ''; if (raw) onCode(raw); return; }
+    if (manual && e.key !== 'Enter') return;
+    if (e.key === 'Enter') { e.preventDefault(); clearTimeout(inputTimer); const raw = manual || androidMode ? input.value.trim() : scanBuffer.trim(); scanBuffer = ''; input.value = ''; if (raw) onCode(raw); return; }
     if (!e.code || e.code === 'Unidentified') { androidMode = true; clearTimeout(inputTimer); inputTimer = setTimeout(() => { const r = input.value.trim(); input.value = ''; if (r) onCode(r); }, 500); return; }
     androidMode = false;
     if (e.key === 'Backspace') { e.preventDefault(); scanBuffer = scanBuffer.slice(0, -1); input.value = scanBuffer; return; }
     const ch = charFromKeyEvent(e);
     if (ch !== null) { e.preventDefault(); scanBuffer += ch; input.value = scanBuffer; clearTimeout(inputTimer); inputTimer = setTimeout(() => { const v = scanBuffer.trim(); scanBuffer = ''; input.value = ''; if (v) onCode(v); }, 500); }
   });
-  input.addEventListener('input', () => { if (!androidMode) input.value = scanBuffer; });
+  input.addEventListener('input', () => { if (!manual && !androidMode) input.value = scanBuffer; });
   input.addEventListener('compositionend', () => { if (androidMode) { clearTimeout(inputTimer); inputTimer = setTimeout(() => { const r = input.value.trim(); input.value = ''; if (r) onCode(r); }, 500); } });
-  input.addEventListener('paste', (e) => { e.preventDefault(); const p = (e.clipboardData || window.clipboardData).getData('text').trim(); if (p) onCode(p); });
-  $('btnManual').onclick = () => { input.setAttribute('inputmode', 'text'); input.placeholder = '바코드 입력 후 Enter'; input.blur(); input.focus(); };
-  document.addEventListener('click', (e) => { if (!e.target.closest('button, .modal, input')) focusInput(); });
+  input.addEventListener('paste', (e) => { if (manual) return; e.preventDefault(); const p = (e.clipboardData || window.clipboardData).getData('text').trim(); if (p) onCode(p); });
+  $('btnManual').onclick = () => {
+    manual = !manual;
+    clearTimeout(inputTimer);
+    androidMode = false;
+    scanBuffer = input.value = '';
+    input.blur();
+    input.setAttribute('inputmode', manual ? 'text' : 'none');
+    input.placeholder = manual ? '바코드 입력 후 Enter' : '스캔 대기 중';
+    $('btnManual').textContent = manual ? '스캐너 모드로 돌아가기' : '직접 입력(스캐너 없이)';
+    focusInput();
+  };
+  document.addEventListener('click', (e) => { if (!e.target.closest('button, .modal, input, select')) focusInput(); });
 
   // ───────── 스캔 처리
   const addScanRec = (r) => { scans.push(r); if (r.st !== 'x') { const a = byBc.get(r.bc) || []; a.push(r); byBc.set(r.bc, a); } };
@@ -317,6 +349,7 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
     if (!curLoc || !session) return;
     const bc = normalizeBarcode(raw);
     if (!bc || bc.length > 60) return;
+    if (viewHanger !== activeHanger) { viewHanger = activeHanger; renderScan(); }
     const prev = (byBc.get(bc) || [])[0];
     if (prev) {
       beepErr(); flash('이미 스캔함\n' + bc, 'err');
@@ -328,6 +361,7 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
   }
 
   function addScan(bc, forceDup) {
+    viewHanger = activeHanger;
     const item = ledger.map.get(bc);
     const here = ledger.locations.indexOf(curLoc);
     let cls, note;
@@ -335,7 +369,7 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
     else if (item && item.li === here) { cls = 'ok'; note = item.cat || ''; }
     else if (item) { cls = 'other'; note = `장부 위치: ${ledger.locations[item.li]}`; }
     else { cls = 'unk'; note = '장부에 없는 바코드'; }
-    const rec = { id: newId(), sid: session.id, loc: curLoc, bc, hg: hanger, at: new Date().toISOString(), st: 'q', cls, note };
+    const rec = { id: newId(), sid: session.id, loc: curLoc, bc, hg: activeHanger, at: new Date().toISOString(), st: 'q', cls, note };
     addScanRec(rec);
     DB.putScan(rec).catch(() => {});
     lastRec = rec;
@@ -378,6 +412,7 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
   }
 
   // ───────── 서버 전송: 스캔마다 UUID로 멱등 저장, 실패하면 큐에 남아 자동 재시도
+  let sending = null;
   let flushing = false, flushTimer = null, lastSyncErr = null;
   const scheduleFlush = (ms) => { clearTimeout(flushTimer); flushTimer = setTimeout(flush, ms); };
   const queued = () => scans.filter((r) => r.st === 'q');
@@ -391,7 +426,9 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
         const loc = q[0].loc;
         const batch = q.filter((r) => r.loc === loc).slice(0, 200);
         try {
-          await ST.rpc('stocktake_scan_batch', { p_session: session.id, p_location: loc, p_scans: batch.map((r) => ({ id: r.id, barcode: r.bc, hanger: r.hg, at: r.at })) });
+          const request = ST.rpc('stocktake_scan_batch', { p_session: session.id, p_location: loc, p_scans: batch.map((r) => ({ id: r.id, barcode: r.bc, hanger: r.hg, at: r.at })) });
+          sending = { batch, request };
+          await request;
           for (const r of batch) { r.st = 'ok'; DB.putScan(r).catch(() => {}); }
           lastSyncErr = null;
         } catch (e) {
@@ -402,7 +439,7 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
           break;
         }
       }
-    } finally { flushing = false; renderSync(); }
+    } finally { sending = null; flushing = false; renderSync(); }
   }
   async function onLocationDone(loc) {
     const ok = await confirmBox('이미 마감된 위치예요', `"${loc}"는 마감 처리돼서 새 스캔을 보낼 수 없어요.\n다시 열고 계속 스캔할까요?\n(다시 열지 않으면 대기 중인 ${queued().filter((r) => r.loc === loc).length}건은 이 기기에 남아요)`, '다시 열기');
@@ -445,11 +482,23 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
   setInterval(pollTeam, 20000);
 
   // ───────── 화면 그리기
+  $('hgLabel').onchange = () => {
+    viewHanger = Number($('hgLabel').value);
+    renderScan(); focusInput();
+  };
   function renderScan() {
     const mine = liveScans(curLoc);
     const expected = locStates.find((l) => l.location === curLoc)?.expected_count || 0;
-    $('hgLabel').textContent = `${hanger}번 행거`;
-    const inHanger = mine.filter((r) => r.hg === hanger);
+    const hangers = new Set(mine.map((r) => r.hg));
+    hangers.add(activeHanger);
+    if (!hangers.has(viewHanger)) viewHanger = activeHanger;
+    const picker = $('hgLabel');
+    const options = [...hangers].sort((a, b) => a - b).map((h) =>
+      `<option value="${h}">${h}번 행거${h === activeHanger ? ' (작업 중)' : ''}</option>`).join('');
+    if (picker.innerHTML !== options) picker.innerHTML = options;
+    picker.value = viewHanger;
+    $('btnHanger').disabled = $('btnUndo').disabled = viewHanger !== activeHanger;
+    const inHanger = mine.filter((r) => r.hg === viewHanger);
     $('hgCount').textContent = fmt(inHanger.length);
     $('myCount').textContent = fmt(mine.length);
     const myUniq = new Set(mine.map((r) => r.bc)).size;
@@ -475,6 +524,11 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
     const r = scans.find((x) => x.id === id);
     if (!r || r.st === 'x') return;
     if (!await confirmBox('스캔 취소', `${r.bc}\n이 스캔을 취소할까요?`, '취소하기', true)) return;
+    // 전송 중인 항목은 저장 응답을 받은 뒤 서버에서도 취소한다.
+    if (sending?.batch.includes(r)) {
+      try { await sending.request; }
+      catch (_) { return alertBox('전송 확인 필요', '스캔 저장 여부를 확인할 수 없어요. 전송이 끝나면 다시 취소해 주세요.'); }
+    }
     if (r.st === 'ok') {
       try { await ST.rpc('stocktake_scan_void', { p_session: session.id, p_ids: [r.id] }); }
       catch (e) { await alertBox('취소하지 못했어요', e.message + '\n(이미 서버에 저장된 스캔은 인터넷에 연결돼 있고 위치가 열려 있을 때만 취소할 수 있어요)'); return; }
@@ -487,11 +541,12 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
   $('btnUndo').onclick = () => { const mine = liveScans(curLoc); if (!mine.length) return focusInput(); cancelScan(mine[mine.length - 1].id); };
 
   $('btnHanger').onclick = async () => {
-    const inH = liveScans(curLoc).filter((r) => r.hg === hanger).length;
+    const inH = liveScans(curLoc).filter((r) => r.hg === activeHanger).length;
     if (!inH) return alertBox('행거 비어 있음', '이 행거에 스캔한 물건이 없어요.');
-    hanger += 1;
-    DB.set(`hanger:${session.id}:${curLoc}`, hanger).catch(() => {});
-    flash(`${hanger - 1}번 행거 완료\n다음: ${hanger}번 행거`, 'warn');
+    activeHanger += 1;
+    viewHanger = activeHanger;
+    DB.set(`hanger:${session.id}:${curLoc}`, activeHanger).catch(() => {});
+    flash(`${activeHanger - 1}번 행거 완료\n다음: ${activeHanger}번 행거`, 'warn');
     renderScan(); scheduleFlush(300); focusInput();
   };
 
@@ -534,11 +589,15 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
       info = rows.find((x) => x.location === curLoc);
     } catch (e) { return alertBox('불러오지 못했어요', e.message); }
     if (!info || !info.scanned) return alertBox('마감할 수 없어요', '이 위치에 스캔한 물건이 없어요.\n이 위치에 물건이 정말 없다면 관리자에게 "건너뜀 처리"를 요청해 주세요.');
-    const remain = Math.max(info.expected_count - info.ok, 0);
+    const found = info.found ?? info.ok;
+    const remain = Math.max(info.expected_count - found, 0);
+    const elsewhere = Math.max(found - info.ok, 0);
+    const participants = Object.keys(info.scanners || {}).join(', ') || '기록 없음';
     const ok = await confirmBox(`${curLoc} 마감`,
       `장부 ${fmt(info.expected_count)}벌 중 ${fmt(info.ok)}벌이 일치해요.\n` +
       (info.other ? `장부와 다른 위치의 물건 ${fmt(info.other)}벌도 스캔됐어요.\n` : '') +
-      `\n마감하면 아직 스캔 안 된 ${fmt(remain)}벌은 '미스캔'으로 기록돼요.\n다른 담당자가 아직 스캔 중이면 마감하지 마세요.`, '마감하기', true);
+      `다른 위치에서 스캔됨 ${fmt(elsewhere)}벌 · 미스캔 예정 ${fmt(remain)}벌\n` +
+      `이 위치 스캔 참여: ${participants}${info.last_at ? ` (마지막 스캔 ${ST.kstTime(info.last_at)})` : ''}\n\n다른 담당자가 아직 스캔 중이면 마감하지 마세요.`, '마감하기', true);
     if (!ok) return;
     try { await ST.rpc('stocktake_location_set', { p_session: session.id, p_location: curLoc, p_state: 'done' }); }
     catch (e) { return alertBox('마감하지 못했어요', e.message); }
@@ -596,10 +655,11 @@ body { font-family: var(--miu-sans); background: var(--miu-canvas); color: var(-
 
   async function startScan(loc) {
     curLoc = loc; teamInfo = null;
-    hanger = (await DB.get(`hanger:${session.id}:${loc}`).catch(() => null)) || 1;
+    activeHanger = (await DB.get(`hanger:${session.id}:${loc}`).catch(() => null)) || 1;
     // 이 위치의 가장 큰 행거 번호 이후에서 이어가기
     const maxHg = Math.max(0, ...liveScans(loc).map((r) => r.hg || 0));
-    if (maxHg > hanger) hanger = maxHg;
+    if (maxHg > activeHanger) activeHanger = maxHg;
+    viewHanger = activeHanger;
     $('scLoc').textContent = loc;
     $('scWho').textContent = `${me.name} · ${ST.md(session.session_date)} 조사`;
     $('last').className = 'last'; $('last').innerHTML = '<div class="msg">바코드를 스캔하세요</div>';

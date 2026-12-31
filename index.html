@@ -595,6 +595,7 @@
     openRecvRes,
     lostTagRes,
     laundryRes,
+    stocktakeRes,
   ] = await Promise.allSettled([
     window.sb.rpc('store_manual_role'),
     window.sb.rpc('is_letter_admin'),
@@ -606,6 +607,7 @@
       ? window.sb.from('lost_tag_items').select('reported_at').in('status', ['registered', 'received'])
       : Promise.resolve({ data: null }),
     window.sb.rpc('laundry_list'),
+    window.sb.from('stocktake_sessions').select('id').eq('status', 'in_progress').maybeSingle(),
   ]);
 
   menuCtx.storeManualRole = manualRoleRes.status === 'fulfilled' ? manualRoleRes.value.data : null;
@@ -620,6 +622,15 @@
 
   // Action Queue 조립
   const queue = [];
+  if (stocktakeRes.status === 'fulfilled' && stocktakeRes.value.data) {
+    queue.push({
+      icon: 'ph-barcode',
+      title: '재고조사 진행 중 · 스캔하러 가기',
+      sub: '조사할 위치를 선택하고 바코드를 스캔하세요',
+      badge: '진행 중',
+      href: profile?.role === 'admin' ? '/miu-hub/stocktake/' : '/miu-hub/stocktake/scan.html',
+    });
+  }
 
   if (role === 'store_staff') {
     let badge = '열기', badgeCls = 'warn', sub = '오픈·마감 체크 및 특이사항 기록';
